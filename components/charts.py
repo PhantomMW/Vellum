@@ -1,20 +1,12 @@
 import streamlit as st
 import plotly.graph_objects as go
-import plotly.express as px
 
-from utils import render_html
+from utils import render_html, safe_int
 
 
 CHART_FONT = dict(family="Inter, -apple-system, sans-serif", size=12.5, color="#A1A1AA")
 GRID_COLOR = "rgba(255, 255, 255, 0.06)"
 SURFACE_BG = "#111114"
-
-
-def _safe_score(value):
-    try:
-        return max(0, min(100, int(round(float(value)))))
-    except (TypeError, ValueError):
-        return 0
 
 
 def apply_editorial_layout(fig, title="", height=400):
@@ -23,7 +15,7 @@ def apply_editorial_layout(fig, title="", height=400):
             text=f"<b>{title}</b>",
             font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
             x=0.02,
-            xanchor="left"
+            xanchor="left",
         ),
         paper_bgcolor=SURFACE_BG,
         plot_bgcolor="rgba(0, 0, 0, 0)",
@@ -32,19 +24,10 @@ def apply_editorial_layout(fig, title="", height=400):
         margin=dict(l=28, r=28, t=54, b=32),
         legend=dict(
             font=dict(color="#D4D4D8", size=12),
-            bgcolor="rgba(0,0,0,0)"
+            bgcolor="rgba(0,0,0,0)",
         ),
-        xaxis=dict(
-            showgrid=False,
-            zeroline=False,
-            color="#A1A1AA"
-        ),
-        yaxis=dict(
-            showgrid=True,
-            gridcolor=GRID_COLOR,
-            zeroline=False,
-            color="#71717A"
-        )
+        xaxis=dict(showgrid=False, zeroline=False, color="#A1A1AA"),
+        yaxis=dict(showgrid=True, gridcolor=GRID_COLOR, zeroline=False, color="#71717A"),
     )
     return fig
 
@@ -59,17 +42,15 @@ def render_charts(result):
         """
     )
 
-    resume = _safe_score(result.get("resume_score", 0))
-    ats = _safe_score(result.get("ats_score", 0))
-    job = _safe_score(result.get("job_match", 0))
-    grammar = _safe_score(result.get("grammar_score", 0))
-    formatting = _safe_score(result.get("formatting_score", 0))
-    keywords = _safe_score(result.get("keyword_score", 0))
+    resume = safe_int(result.get("resume_score", 0))
+    ats = safe_int(result.get("ats_score", 0))
+    job = safe_int(result.get("job_match", 0))
+    grammar = safe_int(result.get("grammar_score", 0))
+    formatting = safe_int(result.get("formatting_score", 0))
+    keywords = safe_int(result.get("keyword_score", 0))
 
     categories = ["Resume", "ATS", "Job Match", "Grammar", "Format", "Keywords"]
     values = [resume, ats, job, grammar, formatting, keywords]
-
-    # Restrained editorial data palette (warm champagne + muted slate/emerald)
     bar_colors = ["#D8B46C", "#E5C585", "#34D399", "#60A5FA", "#A1A1AA", "#C29B52"]
 
     col1, col2 = st.columns(2, gap="medium")
@@ -86,9 +67,9 @@ def render_charts(result):
                     marker=dict(
                         color=bar_colors,
                         line=dict(color="rgba(255, 255, 255, 0.08)", width=1),
-                        cornerradius=6
+                        cornerradius=6,
                     ),
-                    hovertemplate="<b>%{x}</b><br>Score: %{y}%<extra></extra>"
+                    hovertemplate="<b>%{x}</b><br>Score: %{y}%<extra></extra>",
                 )
             ]
         )
@@ -106,7 +87,7 @@ def render_charts(result):
                 fillcolor="rgba(216, 180, 108, 0.16)",
                 line=dict(color="#D8B46C", width=2),
                 marker=dict(size=6, color="#F4EFE6"),
-                name="Profile"
+                name="Profile",
             )
         )
         radar.update_layout(
@@ -114,12 +95,12 @@ def render_charts(result):
             plot_bgcolor="rgba(0, 0, 0, 0)",
             font=CHART_FONT,
             height=400,
-            margin=dict(l=40, r=40, t=54, b=32),
+            margin=dict(l=78, r=78, t=54, b=36),
             title=dict(
                 text="<b>Competency Footprint</b>",
                 font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
                 x=0.02,
-                xanchor="left"
+                xanchor="left",
             ),
             polar=dict(
                 bgcolor="rgba(0,0,0,0)",
@@ -128,39 +109,46 @@ def render_charts(result):
                     range=[0, 100],
                     gridcolor=GRID_COLOR,
                     color="#71717A",
-                    tickfont=dict(size=10)
+                    tickfont=dict(size=10),
                 ),
                 angularaxis=dict(
                     gridcolor=GRID_COLOR,
-                    color="#D4D4D8"
-                )
-            )
+                    color="#D4D4D8",
+                    tickfont=dict(size=11.5),
+                ),
+            ),
         )
         st.plotly_chart(radar, width="stretch")
 
     render_html("<div style='height: 10px;'></div>")
 
-    hard = len(result.get("hard_skills", []))
-    soft = len(result.get("soft_skills", []))
-    missing = len(result.get("missing_skills", []))
+    hard = len(result.get("hard_skills") or [])
+    soft = len(result.get("soft_skills") or [])
+    missing = len(result.get("missing_skills") or [])
 
     col3, col4 = st.columns(2, gap="medium")
 
     with col3:
         if (hard + soft + missing) > 0:
-            pie = px.pie(
-                names=["Hard Skills", "Soft Skills", "Missing Skills"],
-                values=[hard, soft, missing],
-                hole=0.64,
-                color_discrete_sequence=["#D8B46C", "#60A5FA", "#F87171"]
-            )
-            pie.update_traces(
-                textposition="inside",
-                textinfo="percent",
-                textfont=dict(family="JetBrains Mono, monospace", size=12, color="#09090B"),
-                marker=dict(line=dict(color=SURFACE_BG, width=3))
+            pie = go.Figure(
+                data=[
+                    go.Pie(
+                        labels=["Hard Skills", "Soft Skills", "Missing Skills"],
+                        values=[hard, soft, missing],
+                        hole=0.64,
+                        marker=dict(
+                            colors=["#D8B46C", "#60A5FA", "#F87171"],
+                            line=dict(color=SURFACE_BG, width=3),
+                        ),
+                        textposition="inside",
+                        textinfo="percent",
+                        textfont=dict(family="JetBrains Mono, monospace", size=12, color="#09090B"),
+                        hovertemplate="<b>%{label}</b>: %{value} (%{percent})<extra></extra>",
+                    )
+                ]
             )
             apply_editorial_layout(pie, "Skills Composition", 390)
+            pie.update_layout(xaxis=dict(visible=False), yaxis=dict(visible=False))
             st.plotly_chart(pie, width="stretch")
         else:
             render_html(
@@ -178,7 +166,6 @@ def render_charts(result):
                 mode="gauge+number",
                 value=ats,
                 number={"suffix": "%", "font": {"family": "JetBrains Mono, monospace", "size": 42, "color": "#F4F4F5"}},
-                title={"text": "<b>ATS Readiness Index</b>", "font": {"family": "Inter, sans-serif", "size": 15, "color": "#F4F4F5"}},
                 gauge={
                     "axis": {"range": [0, 100], "tickcolor": "#52525B", "tickwidth": 1},
                     "bar": {"color": "#D8B46C", "thickness": 0.28},
@@ -187,16 +174,22 @@ def render_charts(result):
                     "steps": [
                         {"range": [0, 50], "color": "rgba(248, 113, 113, 0.16)"},
                         {"range": [50, 75], "color": "rgba(216, 180, 108, 0.16)"},
-                        {"range": [75, 100], "color": "rgba(52, 211, 153, 0.18)"}
-                    ]
-                }
+                        {"range": [75, 100], "color": "rgba(52, 211, 153, 0.18)"},
+                    ],
+                },
             )
         )
         gauge.update_layout(
+            title=dict(
+                text="<b>ATS Readiness Index</b>",
+                font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
+                x=0.02,
+                xanchor="left",
+            ),
             paper_bgcolor=SURFACE_BG,
             font=CHART_FONT,
             height=390,
-            margin=dict(l=36, r=36, t=58, b=36)
+            margin=dict(l=36, r=36, t=64, b=32),
         )
         st.plotly_chart(gauge, width="stretch")
 

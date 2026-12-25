@@ -1,14 +1,9 @@
 import copy
 import json
-import re
 
 from prompts import resume_analysis_prompt
 from gemini_client import generate_ai_response
-from utils import extract_json_object
-
-# ==========================================
-# Default Response Schema
-# ==========================================
+from utils import extract_json_object, safe_int, MAX_RESUME_CHARS
 
 DEFAULT_RESPONSE = {
     "ats_score": 0,
@@ -66,53 +61,24 @@ LIST_KEYS = (
 )
 
 
-def _to_score(value):
-    """
-    Safely coerce score values (int, float, '85%', etc.) into an int clamped to [0, 100].
-    """
-    if isinstance(value, bool):
-        return 0
-    if isinstance(value, (int, float)):
-        return max(0, min(100, int(round(value))))
-    if isinstance(value, str):
-        match = re.search(r"-?\d+(?:\.\d+)?", value)
-        if match:
-            return max(0, min(100, int(round(float(match.group())))))
-    return 0
-
-
 def _to_str_list(value):
-    """
-    Safely coerce list fields to a clean list of non-empty strings.
-    """
     if isinstance(value, list):
-        items = []
-        for item in value:
-            if item is None:
-                continue
-            text = str(item).strip()
-            if text:
-                items.append(text)
-        return items
+        return [str(item).strip() for item in value if item is not None and str(item).strip()]
     if isinstance(value, str) and value.strip():
         return [value.strip()]
     return []
 
 
 def _sanitize_result(raw):
-    """
-    Ensure every field in the parsed AI result matches the expected schema and types.
-    """
     sanitized = copy.deepcopy(DEFAULT_RESPONSE)
-
     if not isinstance(raw, dict):
         return sanitized
 
-    for key, default_val in DEFAULT_RESPONSE.items():
+    for key in DEFAULT_RESPONSE:
         if key not in raw or raw[key] is None:
             continue
         if key in SCORE_KEYS:
-            sanitized[key] = _to_score(raw[key])
+            sanitized[key] = safe_int(raw[key])
         elif key in LIST_KEYS:
             sanitized[key] = _to_str_list(raw[key])
         else:
@@ -132,19 +98,15 @@ def _error_result(message, recommendation=""):
     return err
 
 
-# ==========================================
-# Analyze Resume
-# ==========================================
-
 def analyze_resume(resume_text, job_title, job_description):
     prompt = resume_analysis_prompt(
-        resume_text,
+        (resume_text or "")[:MAX_RESUME_CHARS],
         job_title,
-        job_description
+        (job_description or "")[:12000],
     )
 
     try:
-        response = generate_ai_response(prompt)
+        response = generate_ai_response(prompt, json_mode=True)
 
         if response.startswith("⚠️"):
             return _error_result(
@@ -157,7 +119,7 @@ def analyze_resume(resume_text, job_title, job_description):
 
     except (json.JSONDecodeError, ValueError):
         return _error_result(
-            "⚠️ Failed to parse the AI analysis response as valid JSON. Please try running the analysis again.",
+            "⚠️ Failed to parse the AI analysis response as valid JSON. Please retry.",
             "The AI returned a malformed response. Retry to regenerate."
         )
 

@@ -10,7 +10,7 @@
 </p>
 
 <h3 align="center">
-Executive Career &amp; ATS Intelligence Studio
+Career &amp; Resume Studio
 </h3>
 
 <p align="center">

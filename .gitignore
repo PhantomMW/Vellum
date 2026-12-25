@@ -1,17 +1,17 @@
 # Virtual Environment
 venv/
+.venv/
 
-# Environment Variables
+# Environment & Secrets
 .env
+.streamlit/secrets.toml
+
+# Local Runtime Data
+history.json
 
 # Python Cache
 __pycache__/
 *.pyc
-
-# Generated Files
-Resume_Report.pdf
-Cover_Letter.pdf
-Rewritten_Resume.pdf
 
 # Uploads & Reports
 uploads/
@@ -20,7 +20,6 @@ reports/
 # VS Code
 .vscode/
 
-# Windows / macOS
+# OS Files
 Thumbs.db
 .DS_Store
-.streamlit/secrets.toml

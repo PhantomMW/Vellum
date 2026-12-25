@@ -1,4 +1,3 @@
-import streamlit as st
 from utils import render_html, escape_html, format_html_text
 from components.icons import svg_icon
 
@@ -47,7 +46,7 @@ def render_decision(result):
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 14px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <div style="width: 36px; height: 36px; border-radius: 9px; background: {pill_bg}; border: 1px solid {pill_border}; display: flex; align-items: center; justify-content: center;">
-                        {svg_icon(icon_name, 17, accent, 1.8)}
+                        {svg_icon(icon_name, 17, accent)}
                     </div>
                     <div>
                         <div style="font-size: 16px; font-weight: 600; color: #F4F4F5;">Hiring Simulation Verdict</div>

@@ -6,8 +6,8 @@ def render_reviews(result):
     render_html(
         """
         <div style="margin-bottom: 14px;">
-            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">05 / Line-by-Line Critique</div>
-            <h3 style="font-size: 20px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Section-by-Section Audit</h3>
+            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">Section Audit</div>
+            <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Line-by-Line Critique</h3>
         </div>
         """
     )

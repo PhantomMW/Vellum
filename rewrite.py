@@ -4,34 +4,30 @@ from gemini_client import generate_ai_response
 def rewrite_resume(
     resume_text,
     job_title,
-    job_description
+    job_description,
+    focus="ATS & Impact Metrics"
 ):
-
     prompt = f"""
-You are an expert ATS Resume Writer.
+You are an expert Executive ATS Resume Writer.
 
 Rewrite the following resume professionally.
 
-Target Job:
+Optimization Focus: {focus}
 
+Target Job:
 {job_title}
 
 Job Description:
-
 {job_description}
 
 Resume:
-
 {resume_text}
 
 Requirements:
-
-- ATS Optimized
-- Professional Formatting
-- Improve Bullet Points
-- Keep all truthful information
-- Improve readability
-- Modern resume style
+- ATS Optimized with clear standard section headings (# Summary, # Experience, # Education, # Projects, # Skills)
+- Focus: {focus}
+- Transform passive responsibilities into sharp, action-verb bullet points with measurable impact
+- Keep 100% of facts truthful — never invent employers, degrees, or fake dates
+- Clean, modern, scannable executive readability
 """
-
     return generate_ai_response(prompt)

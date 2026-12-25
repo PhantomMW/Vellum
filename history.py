@@ -1,60 +1,58 @@
-import json
-import os
 from datetime import datetime
+import copy
+import streamlit as st
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-FILE_NAME = os.path.join(BASE_DIR, "history.json")
+from utils import safe_int
+
+
+def _get_store():
+    """
+    Session-isolated history store (prevents cross-user privacy leaks and file corruption
+    on multi-user deployments like Streamlit Community Cloud).
+    """
+    if "session_history" not in st.session_state:
+        st.session_state.session_history = []
+    return st.session_state.session_history
 
 
 def load_history():
     """
-    Load saved analysis history safely with UTF-8 encoding.
+    Return the current session's saved audit history safely.
     """
-    if not os.path.exists(FILE_NAME):
-        return []
-
     try:
-        with open(FILE_NAME, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except (json.JSONDecodeError, OSError):
+        store = _get_store()
+        return store if isinstance(store, list) else []
+    except Exception:
         return []
 
 
-def save_analysis(job_title, result):
+def save_analysis(job_title, result, resume_text="", job_description=""):
     """
-    Append an analysis snapshot to history.json safely.
+    Save an audit snapshot (including resume_text & job_description so reloading never cross-contaminates).
     """
     if not result or result.get("_error"):
         return
 
-    history = load_history()
-
-    history.append({
+    store = _get_store()
+    store.append({
         "job": str(job_title or "Untitled Role").strip(),
-        "ats": result.get("ats_score", 0),
-        "resume": result.get("resume_score", 0),
-        "job_match": result.get("job_match", 0),
-        "decision": result.get("hiring_decision", "N/A"),
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M")
+        "ats": safe_int(result.get("ats_score", 0)),
+        "resume": safe_int(result.get("resume_score", 0)),
+        "job_match": safe_int(result.get("job_match", 0)),
+        "decision": str(result.get("hiring_decision") or "N/A").strip(),
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "snapshot": copy.deepcopy(result),
+        "resume_text": str(resume_text or ""),
+        "job_description": str(job_description or ""),
     })
 
-    # Keep the latest 50 records to prevent unbounded file growth
-    history = history[-50:]
-
-    try:
-        with open(FILE_NAME, "w", encoding="utf-8") as f:
-            json.dump(history, f, indent=4, ensure_ascii=False)
-    except OSError:
-        pass
+    # Keep the latest 25 records in session memory
+    if len(store) > 25:
+        del store[:-25]
 
 
 def clear_history():
     """
-    Clear all stored history records.
+    Clear all saved audits for the current session.
     """
-    try:
-        with open(FILE_NAME, "w", encoding="utf-8") as f:
-            json.dump([], f, indent=4)
-    except OSError:
-        pass
+    st.session_state.session_history = []

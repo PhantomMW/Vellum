@@ -1,13 +1,6 @@
 import streamlit as st
-from utils import render_html, escape_html
+from utils import render_html, escape_html, safe_int
 from components.icons import svg_icon
-
-
-def _safe_score(value):
-    try:
-        return max(0, min(100, int(round(float(value)))))
-    except (TypeError, ValueError):
-        return 0
 
 
 def _score_tone(score):
@@ -21,7 +14,7 @@ def _score_tone(score):
 
 
 def render_metric_card(index_label, icon_name, title, score, stagger_idx):
-    safe_val = _safe_score(score)
+    safe_val = safe_int(score)
     accent, status_label = _score_tone(safe_val)
     safe_title = escape_html(title)
 
@@ -62,12 +55,12 @@ def render_metric_card(index_label, icon_name, title, score, stagger_idx):
 
 
 def render_metrics(result):
-    ats = _safe_score(result.get("ats_score", 0))
-    resume = _safe_score(result.get("resume_score", 0))
-    match = _safe_score(result.get("job_match", 0))
-    grammar = _safe_score(result.get("grammar_score", 0))
-    formatting = _safe_score(result.get("formatting_score", 0))
-    keywords = _safe_score(result.get("keyword_score", 0))
+    ats = safe_int(result.get("ats_score", 0))
+    resume = safe_int(result.get("resume_score", 0))
+    match = safe_int(result.get("job_match", 0))
+    grammar = safe_int(result.get("grammar_score", 0))
+    formatting = safe_int(result.get("formatting_score", 0))
+    keywords = safe_int(result.get("keyword_score", 0))
 
     render_html(
         """

@@ -1,5 +1,5 @@
 from gemini_client import generate_ai_response
-from utils import extract_json_object
+from utils import extract_json_object, MAX_RESUME_CHARS
 
 
 def _clean_list(value):
@@ -17,13 +17,13 @@ You are an expert Career Coach and Senior Engineering Manager.
 Analyze the resume and provide actionable career advice tailored to the target job.
 
 Resume:
-{resume_text}
+{(resume_text or '')[:MAX_RESUME_CHARS]}
 
 Target Job:
 {job_title}
 
 Job Description:
-{job_description}
+{(job_description or '')[:10000]}
 
 Return ONLY a valid JSON object (no markdown fences, no commentary) with this exact structure:
 
@@ -37,7 +37,7 @@ Return ONLY a valid JSON object (no markdown fences, no commentary) with this ex
 }}
 """
 
-    response = generate_ai_response(prompt)
+    response = generate_ai_response(prompt, json_mode=True)
 
     if response.startswith("⚠️"):
         return {

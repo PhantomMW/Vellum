@@ -4,34 +4,31 @@ from gemini_client import generate_ai_response
 def generate_cover_letter(
     resume_text,
     job_title,
-    job_description
+    job_description,
+    tone="Executive & Polished"
 ):
-
     prompt = f"""
-You are an expert HR Manager.
+You are an expert Hiring Director and Executive Communications Writer.
 
-Write a professional Cover Letter.
+Write a tailored, compelling Cover Letter.
+
+Writing Style / Tone: {tone}
 
 Job Title:
-
 {job_title}
 
 Job Description:
-
 {job_description}
 
 Resume:
-
 {resume_text}
 
 Requirements:
-
-- Professional tone
-- One page maximum
-- Strong introduction
-- Mention relevant skills
-- Mention projects if available
-- Strong closing paragraph
+- Tone: {tone}
+- Strictly concise (one page maximum, 3-4 tight paragraphs)
+- Sharp opening hook (no generic "I am writing to apply..." cliché)
+- Reference specific verified skills and quantified projects from the resume
+- Connect directly to the target role's priorities
+- Confident closing call to action
 """
-
     return generate_ai_response(prompt)

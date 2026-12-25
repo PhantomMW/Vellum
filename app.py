@@ -1,42 +1,63 @@
+import copy
+import json
 import streamlit as st
-import time
+import plotly.graph_objects as go
 
 from ui import (
     configure_page,
     render_sidebar,
     render_header,
     upload_section,
-    render_footer
 )
 
 from components.icons import svg_icon
-from parser import extract_resume_text
-from analyzer import analyze_resume
-from utils import clean_text, render_html, escape_html, format_html_text
+from components.skills import render_skills
+from components.reviews import render_reviews
+from components.interview import render_interview
 from results import render_results
+
+from analyzer import analyze_resume
+from utils import render_html, escape_html, format_html_text, safe_int
+from demo_data import DEMO_RESULT, DEMO_RESUME_TEXT, DEMO_JOB_TITLE, DEMO_JOB_DESCRIPTION
 
 from cover_letter import generate_cover_letter
 from rewrite import rewrite_resume
 from linkedin_summary import generate_linkedin_summary
 from resume_chat import ask_resume_ai
 from career_advisor import generate_career_advice
-from history import (
-    save_analysis,
-    load_history,
-    clear_history
-)
-
+from history import save_analysis, load_history, clear_history
 from report import (
     generate_pdf,
     generate_cover_letter_pdf,
-    generate_rewritten_resume_pdf
+    generate_rewritten_resume_pdf,
 )
+
+
+# ==========================================
+# Cached In-Memory PDF Generators
+# ==========================================
+
+@st.cache_data(show_spinner=False)
+def _cached_report_pdf(result_json, job_title):
+    return generate_pdf(json.loads(result_json), job_title)
+
+
+@st.cache_data(show_spinner=False)
+def _cached_cover_pdf(letter_text):
+    return generate_cover_letter_pdf(letter_text)
+
+
+@st.cache_data(show_spinner=False)
+def _cached_rewrite_pdf(resume_text):
+    return generate_rewritten_resume_pdf(resume_text)
+
 
 # ==========================================
 # Session State Initialization
 # ==========================================
 
 DEFAULT_STATES = {
+    "active_page": "intake",
     "result": None,
     "resume_text": "",
     "job_title": "",
@@ -44,26 +65,52 @@ DEFAULT_STATES = {
     "cover_letter": "",
     "rewritten_resume": "",
     "linkedin_summary": "",
-    "ai_answer": "",
+    "chat_messages": [],
     "career": None,
+    "interview_evals": {},
+    "interview_answers": {},
+    "skill_bridge_output": None,
+    "is_demo": False,
+    "show_api_override": False,
     "uploader_version": 0,
 }
 
 for key, value in DEFAULT_STATES.items():
     if key not in st.session_state:
-        st.session_state[key] = value
+        st.session_state[key] = copy.deepcopy(value)
 
 
 # ==========================================
-# Session Reset Helpers
+# Session Helpers
 # ==========================================
 
 def clear_generated_assets():
     st.session_state.cover_letter = ""
     st.session_state.rewritten_resume = ""
     st.session_state.linkedin_summary = ""
-    st.session_state.ai_answer = ""
+    st.session_state.chat_messages = []
     st.session_state.career = None
+    st.session_state.interview_evals = {}
+    st.session_state.interview_answers = {}
+    st.session_state.skill_bridge_output = None
+
+    # Clear ephemeral widget keys so stale text never bleeds into a new audit/snapshot
+    ephemeral_keys = [
+        "cl_editor",
+        "rw_editor",
+        "rw_orig_view",
+        "li_editor",
+        "interview_selected_q",
+        "skills_search_query",
+        "skills_view_filter",
+        "bridge_skill_select",
+    ]
+    for k in ephemeral_keys:
+        st.session_state.pop(k, None)
+
+    for k in list(st.session_state.keys()):
+        if str(k).startswith("practice_answer_"):
+            st.session_state.pop(k, None)
 
 
 def reset_analysis():
@@ -71,8 +118,52 @@ def reset_analysis():
     st.session_state.resume_text = ""
     st.session_state.job_title = ""
     st.session_state.job_description = ""
+    st.session_state.is_demo = False
     clear_generated_assets()
     st.session_state.uploader_version = st.session_state.get("uploader_version", 0) + 1
+    st.session_state.active_page = "intake"
+
+
+def load_demo_audit():
+    clear_generated_assets()
+    st.session_state.result = copy.deepcopy(DEMO_RESULT)
+    st.session_state.resume_text = DEMO_RESUME_TEXT
+    st.session_state.job_title = DEMO_JOB_TITLE
+    st.session_state.job_description = DEMO_JOB_DESCRIPTION
+    st.session_state.is_demo = True
+    st.session_state.active_page = "dashboard"
+
+
+def _handle_ai_error(message):
+    st.error(message)
+    lower = str(message).lower()
+    if any(k in lower for k in ("quota", "api key", "unauthorized")):
+        st.session_state.show_api_override = True
+
+
+def render_empty_audit_gate(workspace_name):
+    render_html(
+        f"""
+        <div class="studio-card" style="padding: 36px 28px; text-align: center; max-width: 620px; margin: 20px auto;">
+            <div style="width: 46px; height: 46px; border-radius: 12px; background: rgba(216,180,108,0.10); border: 1px solid rgba(216,180,108,0.28); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px;">
+                {svg_icon("upload", 20, "#D8B46C")}
+            </div>
+            <h3 style="font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #F4F4F5;">{escape_html(workspace_name)}</h3>
+            <p style="font-size: 13.5px; color: #A1A1AA; margin: 0 0 8px 0; line-height: 1.6;">
+                Run an audit on your resume first — or load the Interactive Demo to explore every feature immediately.
+            </p>
+        </div>
+        """
+    )
+    _, col_a, col_b, _ = st.columns([1, 1.3, 1.3, 1])
+    with col_a:
+        if st.button("Go to Document Intake  →", type="primary", width="stretch", key=f"gate_intake_{workspace_name}"):
+            st.session_state.active_page = "intake"
+            st.rerun()
+    with col_b:
+        if st.button("Load Interactive Demo", width="stretch", key=f"gate_demo_{workspace_name}"):
+            load_demo_audit()
+            st.rerun()
 
 
 # ==========================================
@@ -80,486 +171,625 @@ def reset_analysis():
 # ==========================================
 
 configure_page()
-render_sidebar()
-render_header()
+render_sidebar(on_reset=reset_analysis)
+
+page = st.session_state.get("active_page", "intake")
+
 
 # ==========================================
-# Upload & Trigger Section
+# Workspace 1: Document Intake & Audit
 # ==========================================
 
-uploaded_file, job_title, job_description, analyze = upload_section()
+if page == "intake":
+    render_header(on_load_demo=load_demo_audit)
+    uploaded_file, extracted_text, job_title, job_description, analyze = upload_section()
 
-if analyze:
-    if uploaded_file is None:
-        st.error("Please upload your resume (PDF or DOCX) before running an audit.")
-        st.stop()
+    if analyze:
+        if not extracted_text:
+            st.error("Upload a readable PDF/DOCX resume or paste your resume text before running an audit.")
+            st.stop()
 
-    if not job_title or not job_title.strip():
-        st.error("Please enter the target job title.")
-        st.stop()
+        if not job_title or not job_title.strip():
+            st.error("Enter a target job title (or select one of the Quick Role Presets above).")
+            st.stop()
 
-    resume_text = extract_resume_text(uploaded_file)
-    resume_text = clean_text(resume_text)
-
-    if not resume_text:
-        st.error(
-            "Unable to extract readable text from this file. "
-            "Ensure the PDF or DOCX is not encrypted or scanned as a flat image."
-        )
-        st.stop()
-
-    # Editorial 4-Stage Scanning Stepper
-    progress_bar = st.progress(0)
-    status_box = st.empty()
-
-    stages = [
-        ("01", "Parsing document structure & layout", 20),
-        ("02", "Normalizing sections & extracting tokens", 45),
-        ("03", "Calibrating ATS & role requirements", 70),
-        ("04", "Compiling executive evaluation dossier", 90),
-    ]
-
-    for stage_idx, (num, label, pct) in enumerate(stages):
-        rows_html = ""
-        for i, (s_num, s_label, _) in enumerate(stages):
-            if i < stage_idx:
-                badge = f'<span style="color:#34D399;">{svg_icon("check", 13, "#34D399", 2.1)}</span>'
-                txt_color = "#A1A1AA"
-                border = "rgba(52, 211, 153, 0.2)"
-            elif i == stage_idx:
-                badge = f'<span class="mono-label" style="font-size:11px; color:#D8B46C; animation: scanPulse 1.1s infinite;">{s_num}</span>'
-                txt_color = "#F4F4F5"
-                border = "rgba(216, 180, 108, 0.42)"
-            else:
-                badge = f'<span class="mono-label" style="font-size:11px; color:#52525B;">{s_num}</span>'
-                txt_color = "#52525B"
-                border = "rgba(255, 255, 255, 0.05)"
-
-            rows_html += (
-                f'<div style="display:flex; align-items:center; gap:10px; padding:9px 12px; '
-                f'border:1px solid {border}; border-radius:10px; background:rgba(17,17,20,0.9);">'
-                f'{badge}<span style="font-size:13px; color:{txt_color}; font-weight:500;">{s_label}</span></div>'
+        with st.spinner("Calibrating ATS criteria, skill gaps, and executive dossier..."):
+            result = analyze_resume(
+                resume_text=extracted_text,
+                job_title=job_title.strip(),
+                job_description=(job_description or "").strip(),
             )
 
-        with status_box:
+        if result.get("_error"):
+            _handle_ai_error(result.get("_error_message", "Analysis failed. Please try again."))
+            st.stop()
+
+        clear_generated_assets()
+        st.session_state.result = result
+        st.session_state.resume_text = extracted_text
+        st.session_state.job_title = job_title.strip()
+        st.session_state.job_description = (job_description or "").strip()
+        st.session_state.is_demo = False
+
+        save_analysis(
+            st.session_state.job_title,
+            result,
+            resume_text=st.session_state.resume_text,
+            job_description=st.session_state.job_description,
+        )
+        st.session_state.active_page = "dashboard"
+        st.rerun()
+
+
+# ==========================================
+# Workspace 2: Executive Dashboard
+# ==========================================
+
+elif page == "dashboard":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Executive Dashboard")
+    else:
+        render_results(
+            result=st.session_state.result,
+            job_title=st.session_state.job_title,
+        )
+
+
+# ==========================================
+# Workspace 3: Skills Gap Lab
+# ==========================================
+
+elif page == "skills":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Skills Gap Lab")
+    else:
+        render_skills(
+            result=st.session_state.result,
+            resume_text=st.session_state.resume_text,
+            job_title=st.session_state.job_title,
+        )
+
+
+# ==========================================
+# Workspace 4: Section Audit
+# ==========================================
+
+elif page == "reviews":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Section Audit")
+    else:
+        render_reviews(st.session_state.result)
+
+
+# ==========================================
+# Workspace 5: Interview Simulator
+# ==========================================
+
+elif page == "interview":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Interview Simulator")
+    else:
+        render_interview(
+            result=st.session_state.result,
+            job_title=st.session_state.job_title,
+            resume_text=st.session_state.resume_text,
+        )
+
+
+# ==========================================
+# Workspace 6: Deliverables Studio
+# ==========================================
+
+elif page == "deliverables":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Deliverables Studio")
+    else:
+        render_html(
+            """
+            <div style="margin-bottom: 14px;">
+                <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">Deliverables Studio</div>
+                <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Tailored Career Assets &amp; Exports</h3>
+            </div>
+            """
+        )
+
+        has_source_resume = bool(st.session_state.resume_text and st.session_state.resume_text.strip())
+
+        tab_report, tab_cover, tab_rewrite, tab_linkedin, tab_career = st.tabs([
+            "PDF Dossier",
+            "Cover Letter",
+            "Resume Rewrite",
+            "LinkedIn",
+            "Career Roadmap",
+        ])
+
+        # Tab 1: Executive PDF Dossier
+        with tab_report:
             render_html(
-                f'<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin:10px 0 14px 0;">{rows_html}</div>'
+                f"""
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+                    {svg_icon("download", 17, "#D8B46C")}
+                    <div>
+                        <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Executive Audit PDF</div>
+                        <div style="font-size: 13px; color: #71717A;">Structured PDF with 6-vector scorecard, skills matrix, section reviews, and interview prep.</div>
+                    </div>
+                </div>
+                """
             )
-        progress_bar.progress(pct)
-        time.sleep(0.18)
+            result_key = json.dumps(st.session_state.result, sort_keys=True, default=str)
+            pdf_bytes = _cached_report_pdf(result_key, st.session_state.job_title)
+            st.download_button(
+                label="Download Executive Report (PDF)",
+                data=pdf_bytes,
+                file_name="Vellum_Executive_Report.pdf",
+                mime="application/pdf",
+                width="stretch",
+            )
 
-    result = analyze_resume(
-        resume_text=resume_text,
-        job_title=job_title.strip(),
-        job_description=job_description.strip()
-    )
-
-    progress_bar.empty()
-    status_box.empty()
-
-    if result.get("_error"):
-        st.error(result.get("_error_message", "Analysis failed. Please try again."))
-        st.stop()
-
-    clear_generated_assets()
-    st.session_state.result = result
-    st.session_state.resume_text = resume_text
-    st.session_state.job_title = job_title.strip()
-    st.session_state.job_description = job_description.strip()
-
-    save_analysis(st.session_state.job_title, result)
-    st.toast("Audit complete — executive dossier ready.")
-
-
-# ==========================================
-# Results & Career Deliverables Suite
-# ==========================================
-
-if st.session_state.result is not None:
-    render_results(
-        result=st.session_state.result,
-        job_title=st.session_state.job_title
-    )
-
-    render_html("<div style='height: 10px;'></div>")
-
-    render_html(
-        """
-        <div style="margin-bottom: 16px;">
-            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">07 / Deliverables Studio</div>
-            <h3 style="font-size: 20px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Career Assets &amp; Interactive Tools</h3>
-        </div>
-        """
-    )
-
-    tab_report, tab_cover, tab_rewrite, tab_linkedin, tab_career, tab_chat, tab_history = st.tabs([
-        "PDF Dossier",
-        "Cover Letter",
-        "Resume Rewrite",
-        "LinkedIn",
-        "Career Roadmap",
-        "Resume Copilot",
-        "History Vault"
-    ])
-
-    # ------------------------------------------
-    # Tab 1: Executive PDF Report
-    # ------------------------------------------
-    with tab_report:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("download", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Executive Audit PDF</div>
-                    <div style="font-size: 13px; color: #71717A;">Structured summary with scorecard table, skills matrix, section reviews, and interview prep.</div>
-                </div>
-            </div>
-            """
-        )
-
-        pdf_bytes = generate_pdf(
-            st.session_state.result,
-            st.session_state.job_title
-        )
-
-        st.download_button(
-            label="Download Executive Report (PDF)",
-            data=pdf_bytes,
-            file_name="Vellum_Executive_Report.pdf",
-            mime="application/pdf",
-            width="stretch"
-        )
-
-    # ------------------------------------------
-    # Tab 2: Cover Letter
-    # ------------------------------------------
-    with tab_cover:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("mail", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Tailored Cover Letter</div>
-                    <div style="font-size: 13px; color: #71717A;">Generate a concise, role-specific letter anchored to your strongest verified accomplishments.</div>
-                </div>
-            </div>
-            """
-        )
-
-        if st.button("Generate Cover Letter  →", type="primary", width="stretch"):
-            with st.spinner("Drafting cover letter..."):
-                cover_letter = generate_cover_letter(
-                    st.session_state.resume_text,
-                    st.session_state.job_title,
-                    st.session_state.job_description
-                )
-            st.session_state.cover_letter = cover_letter
-
-        if st.session_state.cover_letter:
-            if st.session_state.cover_letter.startswith("⚠️"):
-                st.error(st.session_state.cover_letter)
-            else:
-                render_html("<div style='height: 10px;'></div>")
-                st.text_area(
-                    "Cover Letter Draft",
-                    value=st.session_state.cover_letter,
-                    height=440
-                )
-
-                cover_pdf_bytes = generate_cover_letter_pdf(st.session_state.cover_letter)
-                st.download_button(
-                    label="Download Cover Letter (PDF)",
-                    data=cover_pdf_bytes,
-                    file_name="Cover_Letter.pdf",
-                    mime="application/pdf",
-                    width="stretch"
-                )
-
-    # ------------------------------------------
-    # Tab 3: Resume Rewriter
-    # ------------------------------------------
-    with tab_rewrite:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("pen", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">ATS Resume Rewrite</div>
-                    <div style="font-size: 13px; color: #71717A;">Reframe experience bullets with crisp action verbs, measurable outcomes, and clean hierarchy.</div>
-                </div>
-            </div>
-            """
-        )
-
-        if st.button("Rewrite & Optimize Resume  →", type="primary", width="stretch"):
-            with st.spinner("Restructuring resume for ATS clarity..."):
-                rewritten_resume = rewrite_resume(
-                    st.session_state.resume_text,
-                    st.session_state.job_title,
-                    st.session_state.job_description
-                )
-            st.session_state.rewritten_resume = rewritten_resume
-
-        if st.session_state.rewritten_resume:
-            if st.session_state.rewritten_resume.startswith("⚠️"):
-                st.error(st.session_state.rewritten_resume)
-            else:
-                render_html("<div style='height: 10px;'></div>")
-                st.text_area(
-                    "Optimized Resume Draft",
-                    value=st.session_state.rewritten_resume,
-                    height=540
-                )
-
-                resume_pdf_bytes = generate_rewritten_resume_pdf(st.session_state.rewritten_resume)
-                st.download_button(
-                    label="Download Rewritten Resume (PDF)",
-                    data=resume_pdf_bytes,
-                    file_name="Rewritten_Resume.pdf",
-                    mime="application/pdf",
-                    width="stretch"
-                )
-
-    # ------------------------------------------
-    # Tab 4: LinkedIn Summary
-    # ------------------------------------------
-    with tab_linkedin:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("briefcase", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">LinkedIn Positioning Summary</div>
-                    <div style="font-size: 13px; color: #71717A;">Craft a sharp first-person About section built for recruiter search visibility.</div>
-                </div>
-            </div>
-            """
-        )
-
-        if st.button("Generate LinkedIn Summary  →", type="primary", width="stretch"):
-            with st.spinner("Writing LinkedIn summary..."):
-                linkedin_summary = generate_linkedin_summary(
-                    st.session_state.resume_text,
-                    st.session_state.job_title
-                )
-            st.session_state.linkedin_summary = linkedin_summary
-
-        if st.session_state.linkedin_summary:
-            if st.session_state.linkedin_summary.startswith("⚠️"):
-                st.error(st.session_state.linkedin_summary)
-            else:
-                render_html("<div style='height: 10px;'></div>")
-                st.text_area(
-                    "LinkedIn About Section",
-                    value=st.session_state.linkedin_summary,
-                    height=310
-                )
-
-    # ------------------------------------------
-    # Tab 5: Career Roadmap
-    # ------------------------------------------
-    with tab_career:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("compass", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Strategic Career Trajectory</div>
-                    <div style="font-size: 13px; color: #71717A;">Map your next promotion milestone, priority technical skills, and high-signal certifications.</div>
-                </div>
-            </div>
-            """
-        )
-
-        if st.button("Build Career Roadmap  →", type="primary", width="stretch"):
-            with st.spinner("Synthesizing career trajectory..."):
-                st.session_state.career = generate_career_advice(
-                    st.session_state.resume_text,
-                    st.session_state.job_title,
-                    st.session_state.job_description
-                )
-
-        if st.session_state.career:
-            career = st.session_state.career
-            if career.get("_error"):
-                st.error(career.get("_error_message", "Unable to generate career advice."))
-            else:
-                render_html("<div style='height: 14px;'></div>")
-
-                col1, col2 = st.columns(2, gap="medium")
-                with col1:
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 18px 20px;">
-                            <div class="mono-label" style="font-size: 10.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">Current Standing</div>
-                            <div style="font-size: 20px; font-weight: 600; color: #F4F4F5; margin-top: 6px;">{escape_html(career.get('career_level', 'Professional'))}</div>
-                        </div>
-                        """
-                    )
-                with col2:
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 18px 20px; border-color: rgba(216,180,108,0.28);">
-                            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.07em;">Next Milestone</div>
-                            <div style="font-size: 20px; font-weight: 600; color: #F4F4F5; margin-top: 6px;">{escape_html(career.get('next_role', 'Lead Role'))}</div>
-                        </div>
-                        """
-                    )
-
-                render_html("<div style='height: 14px;'></div>")
-
-                col_s1, col_s2 = st.columns(2, gap="medium")
-                with col_s1:
-                    skills_html = "".join(
-                        f'<div style="padding: 8px 12px; background: rgba(216,180,108,0.08); border: 1px solid rgba(216,180,108,0.22); border-radius: 8px; margin-bottom: 7px; font-size: 13px; color: #E5C585;">{escape_html(skill)}</div>'
-                        for skill in career.get("skills_to_learn", [])
-                    ) or "<div style='font-size:13px; color:#71717A;'>No additional skills suggested.</div>"
-
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 18px 20px; height: 100%;">
-                            <div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Priority Skills to Master</div>
-                            {skills_html}
-                        </div>
-                        """
-                    )
-
-                with col_s2:
-                    certs_html = "".join(
-                        f'<div style="padding: 8px 12px; background: rgba(52,211,153,0.07); border: 1px solid rgba(52,211,153,0.22); border-radius: 8px; margin-bottom: 7px; font-size: 13px; color: #6EE7B7;">{escape_html(cert)}</div>'
-                        for cert in career.get("recommended_certifications", [])
-                    ) or "<div style='font-size:13px; color:#71717A;'>No certifications suggested.</div>"
-
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 18px 20px; height: 100%;">
-                            <div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Recommended Certifications</div>
-                            {certs_html}
-                        </div>
-                        """
-                    )
-
-                if career.get("learning_roadmap"):
-                    render_html("<div style='height: 14px;'></div>")
-                    steps_html = "".join(
-                        f"""
-                        <div style="padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 7px; font-size: 13.5px; color: #E4E4E7; display: flex; align-items: flex-start; gap: 12px;">
-                            <span class="mono-label" style="font-size: 11px; color: #D8B46C; background: rgba(216,180,108,0.12); border: 1px solid rgba(216,180,108,0.28); padding: 2px 7px; border-radius: 6px;">0{idx}</span>
-                            <span>{format_html_text(step)}</span>
-                        </div>
-                        """
-                        for idx, step in enumerate(career.get("learning_roadmap", []), start=1)
-                    )
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 20px 22px;">
-                            <div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Execution Roadmap</div>
-                            {steps_html}
-                        </div>
-                        """
-                    )
-
-                if career.get("career_advice"):
-                    render_html("<div style='height: 12px;'></div>")
-                    render_html(
-                        f"""
-                        <div class="studio-card" style="padding: 18px 22px; border-color: rgba(216,180,108,0.25);">
-                            <div style="font-size: 13.5px; font-weight: 600; color: #E5C585; margin-bottom: 6px;">Advisor Note</div>
-                            <div style="font-size: 14px; line-height: 1.7; color: #D4D4D8;">{format_html_text(career.get('career_advice'))}</div>
-                        </div>
-                        """
-                    )
-
-    # ------------------------------------------
-    # Tab 6: Resume Copilot Chat
-    # ------------------------------------------
-    with tab_chat:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("message", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Resume Copilot</div>
-                    <div style="font-size: 13px; color: #71717A;">Ask targeted questions about framing experience, addressing career gaps, or interview defense.</div>
-                </div>
-            </div>
-            """
-        )
-
-        question = st.text_input(
-            "Ask a specific question about your resume",
-            placeholder="e.g. How should I reframe my firmware project to stand out for senior roles?"
-        )
-
-        if st.button("Ask Copilot  →", type="primary", width="stretch"):
-            if not question.strip():
-                st.warning("Enter a question before submitting.")
-            else:
-                with st.spinner("Analyzing your question..."):
-                    answer = ask_resume_ai(
-                        st.session_state.resume_text,
-                        st.session_state.job_title,
-                        st.session_state.job_description,
-                        question
-                    )
-                st.session_state.ai_answer = answer
-
-        if st.session_state.ai_answer:
-            if st.session_state.ai_answer.startswith("⚠️"):
-                st.error(st.session_state.ai_answer)
-            else:
-                render_html("<div style='height: 12px;'></div>")
+        # Tab 2: Cover Letter
+        with tab_cover:
+            c1, c2 = st.columns([2, 1.2])
+            with c1:
                 render_html(
                     f"""
-                    <div class="studio-card" style="padding: 20px 24px; border-left: 3px solid #D8B46C;">
-                        <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Copilot Response</div>
-                        <div style="font-size: 14px; line-height: 1.72; color: #E4E4E7;">
-                            {format_html_text(st.session_state.ai_answer)}
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        {svg_icon("mail", 17, "#D8B46C")}
+                        <div>
+                            <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Tailored Cover Letter</div>
+                            <div style="font-size: 13px; color: #71717A;">Choose your tone and synthesize a concise role-specific letter.</div>
                         </div>
                     </div>
                     """
                 )
+            with c2:
+                cl_tone = st.selectbox(
+                    "Cover letter tone",
+                    ["Executive & Polished", "Technical & Direct", "Startup & High-Ownership"],
+                    label_visibility="collapsed",
+                    key="cover_letter_tone",
+                )
 
-    # ------------------------------------------
-    # Tab 7: History Vault
-    # ------------------------------------------
-    with tab_history:
-        render_html(
-            f"""
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                {svg_icon("history", 17, "#D8B46C", 1.7)}
-                <div>
-                    <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Audit History Vault</div>
-                    <div style="font-size: 13px; color: #71717A;">Track score progression across resume revisions and target positions.</div>
-                </div>
-            </div>
-            """
-        )
+            render_html("<div style='height: 10px;'></div>")
+            if not has_source_resume:
+                st.info("Upload or paste your resume in Document Intake to generate a tailored cover letter.")
+            else:
+                if st.button("Generate Cover Letter  →", type="primary", width="stretch", key="gen_cl_btn"):
+                    with st.spinner("Drafting cover letter..."):
+                        draft = generate_cover_letter(
+                            st.session_state.resume_text,
+                            st.session_state.job_title,
+                            st.session_state.job_description,
+                            tone=cl_tone,
+                        )
+                    if draft.startswith("⚠️"):
+                        _handle_ai_error(draft)
+                    else:
+                        st.session_state.cover_letter = draft
+                        st.session_state["cl_editor"] = draft
 
-        history = load_history()
-        if history:
-            for item in reversed(history):
-                ts = f" · {item['timestamp']}" if item.get("timestamp") else ""
-                with st.expander(
-                    f"{item.get('job', 'Position')}  —  ATS {item.get('ats', 0)}% · Resume {item.get('resume', 0)}%{ts}"
-                ):
-                    st.markdown(
-                        f"""
-                        - **ATS Score:** `{item.get('ats', 0)}%`
-                        - **Resume Quality:** `{item.get('resume', 0)}%`
-                        - **Hiring Verdict:** `{item.get('decision', 'N/A')}`
-                        """
+                if st.session_state.cover_letter:
+                    if "cl_editor" not in st.session_state:
+                        st.session_state["cl_editor"] = st.session_state.cover_letter
+
+                    def _sync_cl():
+                        st.session_state.cover_letter = st.session_state.get("cl_editor", "")
+
+                    render_html("<div style='height: 10px;'></div>")
+                    edited_cl = st.text_area(
+                        "Cover Letter Draft (Editable)",
+                        height=380,
+                        key="cl_editor",
+                        on_change=_sync_cl,
+                    )
+                    with st.expander("Copy-Ready Plain Text"):
+                        st.code(edited_cl, language="markdown")
+                    cover_pdf_bytes = _cached_cover_pdf(edited_cl)
+                    st.download_button(
+                        label="Download Cover Letter (PDF)",
+                        data=cover_pdf_bytes,
+                        file_name="Vellum_Cover_Letter.pdf",
+                        mime="application/pdf",
+                        width="stretch",
                     )
 
-            render_html("<div style='height: 8px;'></div>")
-            if st.button("Clear History Vault", width="stretch"):
-                clear_history()
-                st.rerun()
-        else:
-            st.info("No saved audit records yet.")
+        # Tab 3: Resume Rewrite + Side-by-Side Comparison
+        with tab_rewrite:
+            r1, r2 = st.columns([2, 1.2])
+            with r1:
+                render_html(
+                    f"""
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        {svg_icon("pen", 17, "#D8B46C")}
+                        <div>
+                            <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">ATS Resume Rewrite</div>
+                            <div style="font-size: 13px; color: #71717A;">Reframe bullets with sharp action verbs and compare side-by-side.</div>
+                        </div>
+                    </div>
+                    """
+                )
+            with r2:
+                rw_focus = st.selectbox(
+                    "Optimization focus",
+                    ["ATS & Impact Metrics", "Executive Leadership", "Technical Depth & Architecture"],
+                    label_visibility="collapsed",
+                    key="rewrite_focus",
+                )
 
-    render_html("<div style='height: 22px;'></div>")
-    if st.button("Start New Audit", width="stretch"):
-        reset_analysis()
-        st.rerun()
+            render_html("<div style='height: 10px;'></div>")
+            if not has_source_resume:
+                st.info("Upload or paste your resume in Document Intake to rewrite your CV.")
+            else:
+                if st.button("Rewrite & Optimize Resume  →", type="primary", width="stretch", key="gen_rw_btn"):
+                    with st.spinner("Restructuring resume..."):
+                        draft = rewrite_resume(
+                            st.session_state.resume_text,
+                            st.session_state.job_title,
+                            st.session_state.job_description,
+                            focus=rw_focus,
+                        )
+                    if draft.startswith("⚠️"):
+                        _handle_ai_error(draft)
+                    else:
+                        st.session_state.rewritten_resume = draft
+                        st.session_state["rw_editor"] = draft
+
+                if st.session_state.rewritten_resume:
+                    if "rw_editor" not in st.session_state:
+                        st.session_state["rw_editor"] = st.session_state.rewritten_resume
+
+                    def _sync_rw():
+                        st.session_state.rewritten_resume = st.session_state.get("rw_editor", "")
+
+                    render_html("<div style='height: 10px;'></div>")
+                    compare_mode = st.toggle(
+                        "Side-by-Side Comparison (Original vs. Optimized)",
+                        value=True,
+                        key="rw_compare",
+                    )
+                    if compare_mode:
+                        orig_col, new_col = st.columns(2, gap="medium")
+                        with orig_col:
+                            st.text_area(
+                                "Original Extracted Resume",
+                                value=st.session_state.resume_text,
+                                height=460,
+                                disabled=True,
+                                key="rw_orig_view",
+                            )
+                        with new_col:
+                            edited_rw = st.text_area(
+                                "Optimized Rewrite (Editable)",
+                                height=460,
+                                key="rw_editor",
+                                on_change=_sync_rw,
+                            )
+                    else:
+                        edited_rw = st.text_area(
+                            "Optimized Rewrite (Editable)",
+                            height=480,
+                            key="rw_editor",
+                            on_change=_sync_rw,
+                        )
+
+                    resume_pdf_bytes = _cached_rewrite_pdf(edited_rw)
+                    st.download_button(
+                        label="Download Rewritten Resume (PDF)",
+                        data=resume_pdf_bytes,
+                        file_name="Vellum_Rewritten_Resume.pdf",
+                        mime="application/pdf",
+                        width="stretch",
+                    )
+
+        # Tab 4: LinkedIn Summary
+        with tab_linkedin:
+            l1, l2 = st.columns([2, 1.2])
+            with l1:
+                render_html(
+                    f"""
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        {svg_icon("briefcase", 17, "#D8B46C")}
+                        <div>
+                            <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">LinkedIn Positioning Summary</div>
+                            <div style="font-size: 13px; color: #71717A;">Craft a recruiter-ready About section tailored to your target role.</div>
+                        </div>
+                    </div>
+                    """
+                )
+            with l2:
+                li_tone = st.selectbox(
+                    "LinkedIn tone",
+                    ["Executive & Approachable", "Builder & Technical", "Story-Driven"],
+                    label_visibility="collapsed",
+                    key="linkedin_tone",
+                )
+
+            render_html("<div style='height: 10px;'></div>")
+            if not has_source_resume:
+                st.info("Upload or paste your resume in Document Intake to generate a LinkedIn summary.")
+            else:
+                if st.button("Generate LinkedIn Summary  →", type="primary", width="stretch", key="gen_li_btn"):
+                    with st.spinner("Writing LinkedIn summary..."):
+                        draft = generate_linkedin_summary(
+                            st.session_state.resume_text,
+                            st.session_state.job_title,
+                            tone=li_tone,
+                        )
+                    if draft.startswith("⚠️"):
+                        _handle_ai_error(draft)
+                    else:
+                        st.session_state.linkedin_summary = draft
+                        st.session_state["li_editor"] = draft
+
+                if st.session_state.linkedin_summary:
+                    if "li_editor" not in st.session_state:
+                        st.session_state["li_editor"] = st.session_state.linkedin_summary
+
+                    def _sync_li():
+                        st.session_state.linkedin_summary = st.session_state.get("li_editor", "")
+
+                    render_html("<div style='height: 10px;'></div>")
+                    edited_li = st.text_area(
+                        "LinkedIn About Section (Editable)",
+                        height=280,
+                        key="li_editor",
+                        on_change=_sync_li,
+                    )
+                    with st.expander("Copy-Ready Text"):
+                        st.code(edited_li, language="markdown")
+
+        # Tab 5: Career Roadmap
+        with tab_career:
+            render_html(
+                f"""
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    {svg_icon("compass", 17, "#D8B46C")}
+                    <div>
+                        <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Strategic Career Trajectory</div>
+                        <div style="font-size: 13px; color: #71717A;">Map your next promotion milestone, priority technical skills, and certifications.</div>
+                    </div>
+                </div>
+                """
+            )
+            if not has_source_resume:
+                st.info("Upload or paste your resume in Document Intake to build your career roadmap.")
+            else:
+                if st.button("Build Career Roadmap  →", type="primary", width="stretch", key="gen_career_btn"):
+                    with st.spinner("Synthesizing career trajectory..."):
+                        career_res = generate_career_advice(
+                            st.session_state.resume_text,
+                            st.session_state.job_title,
+                            st.session_state.job_description,
+                        )
+                    if career_res.get("_error"):
+                        _handle_ai_error(career_res.get("_error_message", "Unable to generate career advice."))
+                    else:
+                        st.session_state.career = career_res
+
+                if st.session_state.career and not st.session_state.career.get("_error"):
+                    career = st.session_state.career
+                    render_html("<div style='height: 12px;'></div>")
+                    col1, col2 = st.columns(2, gap="medium")
+                    with col1:
+                        render_html(
+                            f"""
+                            <div class="studio-card" style="padding: 18px 20px;">
+                                <div class="mono-label" style="font-size: 10.5px; color: #71717A; text-transform: uppercase;">Current Standing</div>
+                                <div style="font-size: 20px; font-weight: 600; color: #F4F4F5; margin-top: 6px;">{escape_html(career.get('career_level', 'Professional'))}</div>
+                            </div>
+                            """
+                        )
+                    with col2:
+                        render_html(
+                            f"""
+                            <div class="studio-card" style="padding: 18px 20px; border-color: rgba(216,180,108,0.28);">
+                                <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase;">Next Milestone</div>
+                                <div style="font-size: 20px; font-weight: 600; color: #F4F4F5; margin-top: 6px;">{escape_html(career.get('next_role', 'Lead Role'))}</div>
+                            </div>
+                            """
+                        )
+
+                    render_html("<div style='height: 12px;'></div>")
+                    col_s1, col_s2 = st.columns(2, gap="medium")
+                    with col_s1:
+                        skills_html = "".join(
+                            f'<div style="padding: 8px 12px; background: rgba(216,180,108,0.08); border: 1px solid rgba(216,180,108,0.22); border-radius: 8px; margin-bottom: 7px; font-size: 13px; color: #E5C585;">{escape_html(s)}</div>'
+                            for s in (career.get("skills_to_learn") or [])
+                        ) or "<div style='font-size:13px; color:#71717A;'>No additional skills suggested.</div>"
+                        render_html(
+                            f'<div class="studio-card" style="padding: 18px 20px; height: 100%;"><div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Priority Skills to Master</div>{skills_html}</div>'
+                        )
+                    with col_s2:
+                        certs_html = "".join(
+                            f'<div style="padding: 8px 12px; background: rgba(52,211,153,0.07); border: 1px solid rgba(52,211,153,0.22); border-radius: 8px; margin-bottom: 7px; font-size: 13px; color: #6EE7B7;">{escape_html(c)}</div>'
+                            for c in (career.get("recommended_certifications") or [])
+                        ) or "<div style='font-size:13px; color:#71717A;'>No certifications suggested.</div>"
+                        render_html(
+                            f'<div class="studio-card" style="padding: 18px 20px; height: 100%;"><div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Recommended Certifications</div>{certs_html}</div>'
+                        )
+
+                    roadmap_steps = career.get("learning_roadmap") or []
+                    if roadmap_steps:
+                        render_html("<div style='height: 12px;'></div>")
+                        steps_html = "".join(
+                            f'<div style="padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 7px; font-size: 13.5px; color: #E4E4E7; display: flex; align-items: flex-start; gap: 12px;">'
+                            f'<span class="mono-label" style="font-size: 11px; color: #D8B46C; background: rgba(216,180,108,0.12); border: 1px solid rgba(216,180,108,0.28); padding: 2px 7px; border-radius: 6px;">{idx:02d}</span>'
+                            f'<span>{format_html_text(step)}</span></div>'
+                            for idx, step in enumerate(roadmap_steps, start=1)
+                        )
+                        render_html(
+                            f'<div class="studio-card" style="padding: 20px 22px;"><div style="font-size: 14px; font-weight: 600; color: #F4F4F5; margin-bottom: 12px;">Execution Roadmap</div>{steps_html}</div>'
+                        )
+
+                    if career.get("career_advice"):
+                        render_html("<div style='height: 12px;'></div>")
+                        render_html(
+                            f'<div class="studio-card" style="padding: 18px 22px; border-color: rgba(216,180,108,0.25);">'
+                            f'<div style="font-size: 13.5px; font-weight: 600; color: #E5C585; margin-bottom: 6px;">Advisor Note</div>'
+                            f'<div style="font-size: 14px; line-height: 1.7; color: #D4D4D8;">{format_html_text(career.get("career_advice"))}</div></div>'
+                        )
+
+
+# ==========================================
+# Workspace 7: Multi-Turn Resume Copilot
+# ==========================================
+
+elif page == "copilot":
+    if st.session_state.result is None:
+        render_empty_audit_gate("Resume Copilot")
+    elif not (st.session_state.resume_text and st.session_state.resume_text.strip()):
+        st.info("Upload or paste your resume in Document Intake to start chatting with Resume Copilot.")
+    else:
+        hdr_l, hdr_r = st.columns([3, 1])
+        with hdr_l:
+            render_html(
+                """
+                <div style="margin-bottom: 10px;">
+                    <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">Resume Copilot</div>
+                    <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Interactive Career Advisor</h3>
+                </div>
+                """
+            )
+        with hdr_r:
+            if st.session_state.chat_messages:
+                if st.button("Clear Conversation", key="clear_chat_btn", width="stretch"):
+                    st.session_state.chat_messages = []
+                    st.rerun()
+
+        starters = [
+            "Rewrite my weakest bullet point with stronger impact.",
+            "What are my top 3 ATS red flags for this role?",
+            "Write a 30-second recruiter elevator pitch for me.",
+            "How should I address my missing skills in interviews?",
+        ]
+
+        pending_prompt = None
+        if not st.session_state.chat_messages:
+            render_html(
+                """
+                <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin: 8px 0 8px 2px;">
+                    Suggested Prompts
+                </div>
+                """
+            )
+            sc1, sc2 = st.columns(2)
+            for idx, sp in enumerate(starters):
+                with (sc1 if idx % 2 == 0 else sc2):
+                    if st.button(sp, key=f"starter_prompt_{idx}", width="stretch"):
+                        pending_prompt = sp
+
+        for msg in st.session_state.chat_messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+
+        typed_prompt = st.chat_input("Ask anything about your resume, framing, or interview strategy...")
+        user_query = pending_prompt or typed_prompt
+
+        if user_query:
+            with st.chat_message("user"):
+                st.markdown(user_query)
+
+            with st.chat_message("assistant"):
+                with st.spinner("Analyzing your profile..."):
+                    reply = ask_resume_ai(
+                        st.session_state.resume_text,
+                        st.session_state.job_title,
+                        st.session_state.job_description,
+                        user_query,
+                        chat_history=st.session_state.chat_messages,
+                    )
+                if reply.startswith("⚠️"):
+                    _handle_ai_error(reply)
+                else:
+                    st.session_state.chat_messages.append({"role": "user", "content": user_query})
+                    st.session_state.chat_messages.append({"role": "assistant", "content": reply})
+                    st.rerun()
+
+
+# ==========================================
+# Workspace 8: Interactive Session History Vault
+# ==========================================
+
+elif page == "history":
+    render_html(
+        """
+        <div style="margin-bottom: 14px;">
+            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">History Vault</div>
+            <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Score Progression &amp; Session Audits</h3>
+        </div>
+        """
+    )
+
+    history = load_history()
+    if history:
+        labels = [f"#{i+1} {str(h.get('job', 'Role'))[:18]}" for i, h in enumerate(history)]
+        ats_vals = [safe_int(h.get("ats", 0)) for h in history]
+        res_vals = [safe_int(h.get("resume", 0)) for h in history]
+
+        trend = go.Figure()
+        trend.add_trace(
+            go.Scatter(
+                x=labels,
+                y=ats_vals,
+                mode="lines+markers",
+                name="ATS Score",
+                line=dict(color="#D8B46C", width=2.5),
+                marker=dict(size=7, color="#F4EFE6"),
+            )
+        )
+        trend.add_trace(
+            go.Scatter(
+                x=labels,
+                y=res_vals,
+                mode="lines+markers",
+                name="Resume Quality",
+                line=dict(color="#34D399", width=2.5),
+                marker=dict(size=7, color="#6EE7B7"),
+            )
+        )
+        trend.update_layout(
+            title=dict(text="<b>Audit Score Progression</b>", font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"), x=0.02, xanchor="left"),
+            paper_bgcolor="#111114",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(family="Inter, sans-serif", size=12, color="#A1A1AA"),
+            height=320,
+            margin=dict(l=28, r=28, t=50, b=36),
+            yaxis=dict(range=[0, 105], showgrid=True, gridcolor="rgba(255,255,255,0.06)"),
+            xaxis=dict(showgrid=False),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        )
+        st.plotly_chart(trend, width="stretch")
+
+        render_html("<div style='height: 10px;'></div>")
+
+        for rev_idx, item in enumerate(reversed(history)):
+            ts = f" · {item['timestamp']}" if item.get("timestamp") else ""
+            with st.expander(
+                f"{item.get('job', 'Position')}  —  ATS {safe_int(item.get('ats', 0))}% · Resume {safe_int(item.get('resume', 0))}%{ts}"
+            ):
+                col_meta, col_act = st.columns([3, 1])
+                with col_meta:
+                    st.markdown(
+                        f"- **ATS Score:** `{safe_int(item.get('ats', 0))}%`\n"
+                        f"- **Resume Quality:** `{safe_int(item.get('resume', 0))}%`\n"
+                        f"- **Hiring Verdict:** `{item.get('decision', 'N/A')}`"
+                    )
+                with col_act:
+                    if isinstance(item.get("snapshot"), dict):
+                        if st.button("Open Snapshot  →", key=f"load_snap_{rev_idx}", width="stretch"):
+                            clear_generated_assets()
+                            st.session_state.result = copy.deepcopy(item["snapshot"])
+                            st.session_state.job_title = item.get("job", "Saved Audit")
+                            st.session_state.resume_text = item.get("resume_text", "")
+                            st.session_state.job_description = item.get("job_description", "")
+                            st.session_state.is_demo = False
+                            st.session_state.active_page = "dashboard"
+                            st.rerun()
+                    else:
+                        st.caption("Snapshot unavailable")
+
+        render_html("<div style='height: 10px;'></div>")
+        if st.button("Clear History Vault", width="stretch", key="clear_vault_btn"):
+            clear_history()
+            st.rerun()
+    else:
+        render_empty_audit_gate("History Vault")

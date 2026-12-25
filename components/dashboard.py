@@ -26,7 +26,7 @@ def render_dashboard(result):
             f"""
             <div class="studio-card" style="padding: 22px 24px; height: 100%;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
-                    {svg_icon("file", 15, "#D8B46C", 1.7)}
+                    {svg_icon("file", 15, "#D8B46C")}
                     <span style="font-size: 14.5px; font-weight: 600; color: #F4F4F5;">Executive Synopsis</span>
                 </div>
                 <div style="font-size: 14px; line-height: 1.72; color: #D4D4D8;">
@@ -43,14 +43,14 @@ def render_dashboard(result):
                 <div class="studio-card" style="padding: 16px 18px; flex: 1;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                         <span class="mono-label" style="font-size: 10.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">Career Level</span>
-                        {svg_icon("briefcase", 14, "#D8B46C", 1.7)}
+                        {svg_icon("briefcase", 14, "#D8B46C")}
                     </div>
                     <div style="font-size: 20px; font-weight: 600; color: #F4F4F5;">{career_level}</div>
                 </div>
                 <div class="studio-card" style="padding: 16px 18px; flex: 1;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                         <span class="mono-label" style="font-size: 10.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">Industry Fit</span>
-                        {svg_icon("building", 14, "#D8B46C", 1.7)}
+                        {svg_icon("building", 14, "#D8B46C")}
                     </div>
                     <div style="font-size: 20px; font-weight: 600; color: #F4F4F5;">{industry}</div>
                 </div>
@@ -61,8 +61,8 @@ def render_dashboard(result):
     render_html("<div style='height: 14px;'></div>")
 
     # Strengths & Gaps Split
-    strengths = result.get("strengths", [])
-    weaknesses = result.get("weaknesses", [])
+    strengths = result.get("strengths") or []
+    weaknesses = result.get("weaknesses") or []
 
     if strengths or weaknesses:
         col_str, col_weak = st.columns(2, gap="medium")
@@ -71,7 +71,7 @@ def render_dashboard(result):
             strength_rows = "".join(
                 f"""
                 <div style="display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; background: rgba(52, 211, 153, 0.05); border: 1px solid rgba(52, 211, 153, 0.16); border-radius: 10px; margin-bottom: 8px; font-size: 13.5px; color: #E4E4E7; line-height: 1.55;">
-                    <span style="padding-top: 2px;">{svg_icon("check", 14, "#34D399", 2.1)}</span>
+                    <span style="padding-top: 2px;">{svg_icon("check", 14, "#34D399")}</span>
                     <span>{format_html_text(item)}</span>
                 </div>
                 """
@@ -94,7 +94,7 @@ def render_dashboard(result):
             weakness_rows = "".join(
                 f"""
                 <div style="display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; background: rgba(248, 113, 113, 0.05); border: 1px solid rgba(248, 113, 113, 0.16); border-radius: 10px; margin-bottom: 8px; font-size: 13.5px; color: #E4E4E7; line-height: 1.55;">
-                    <span style="padding-top: 2px;">{svg_icon("alert", 14, "#F87171", 1.9)}</span>
+                    <span style="padding-top: 2px;">{svg_icon("alert", 14, "#F87171")}</span>
                     <span>{format_html_text(item)}</span>
                 </div>
                 """
@@ -116,12 +116,12 @@ def render_dashboard(result):
         render_html("<div style='height: 14px;'></div>")
 
     # Actionable Improvements
-    improvements = result.get("improvements", [])
+    improvements = result.get("improvements") or []
     if improvements:
         imp_rows = "".join(
             f"""
             <div style="display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 8px; font-size: 13.5px; color: #E4E4E7; line-height: 1.6;">
-                <span class="mono-label" style="font-size: 11px; color: #D8B46C; background: rgba(216,180,108,0.12); border: 1px solid rgba(216,180,108,0.28); padding: 2px 7px; border-radius: 6px; font-weight: 600;">0{idx}</span>
+                <span class="mono-label" style="font-size: 11px; color: #D8B46C; background: rgba(216,180,108,0.12); border: 1px solid rgba(216,180,108,0.28); padding: 2px 7px; border-radius: 6px; font-weight: 600;">{idx:02d}</span>
                 <span>{format_html_text(step)}</span>
             </div>
             """
@@ -132,7 +132,7 @@ def render_dashboard(result):
             f"""
             <div class="studio-card" style="padding: 22px 24px;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px;">
-                    {svg_icon("zap", 15, "#D8B46C", 1.8)}
+                    {svg_icon("zap", 15, "#D8B46C")}
                     <span style="font-size: 14.5px; font-weight: 600; color: #F4F4F5;">Priority Action Plan</span>
                 </div>
                 {imp_rows}
@@ -147,7 +147,7 @@ def render_dashboard(result):
         f"""
         <div class="studio-card" style="padding: 20px 24px; border-color: rgba(216, 180, 108, 0.25); background: linear-gradient(180deg, rgba(216, 180, 108, 0.06) 0%, rgba(17, 17, 20, 0.96) 100%);">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                {svg_icon("compass", 15, "#D8B46C", 1.8)}
+                {svg_icon("compass", 15, "#D8B46C")}
                 <span style="font-size: 14.5px; font-weight: 600; color: #E5C585;">Strategic Recommendation</span>
             </div>
             <div style="font-size: 14px; line-height: 1.7; color: #E4E4E7;">
