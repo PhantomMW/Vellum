@@ -93,11 +93,11 @@ def render_results(result, job_title, previous_result=None):
     # Concise Quick-Action Strip (zero truncation at 1280px)
     q1, q2, q3, q4 = st.columns(4)
     with q1:
-        if st.button("Skills & X-Ray  →", key="dash_jump_skills", width="stretch"):
+        if st.button("X-Ray Lab  →", key="dash_jump_skills", width="stretch"):
             st.session_state.active_page = "skills"
             st.rerun()
     with q2:
-        if st.button("Mock Interview  →", key="dash_jump_interview", width="stretch"):
+        if st.button("Interview  →", key="dash_jump_interview", width="stretch"):
             st.session_state.active_page = "interview"
             st.rerun()
     with q3:
@@ -105,7 +105,7 @@ def render_results(result, job_title, previous_result=None):
             st.session_state.active_page = "deliverables"
             st.rerun()
     with q4:
-        if st.button("Resume Copilot  →", key="dash_jump_copilot", width="stretch"):
+        if st.button("Copilot  →", key="dash_jump_copilot", width="stretch"):
             st.session_state.active_page = "copilot"
             st.rerun()
 

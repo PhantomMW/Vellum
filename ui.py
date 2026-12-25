@@ -323,17 +323,26 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"]::after {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
     padding: 10px 12px;
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.06);
     background: rgba(255, 255, 255, 0.015);
     transition: border-color 0.2s ease, background 0.2s ease;
+    overflow: hidden;
 }
 
 .check-row-done {
     border-color: rgba(52, 211, 153, 0.26);
     background: rgba(52, 211, 153, 0.05);
+}
+
+/* Ensure st.pills Quick Role Presets wrap cleanly instead of clipping horizontally */
+div[data-testid="stButtonGroup"] [role="radiogroup"],
+div[data-testid="stButtonGroup"] > div {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
 }
 
 .skill-tag {
@@ -780,13 +789,13 @@ def render_header(on_load_demo=None):
     )
 
     if on_load_demo is not None:
-        c_demo, c_hist, _ = st.columns([1.25, 1.0, 2.35])
+        c_demo, c_hist, _ = st.columns([1.2, 1.15, 2.25])
         with c_demo:
-            if st.button("Explore Interactive Demo  →", key="hero_demo_btn", width="stretch"):
+            if st.button("Try Live Demo  →", key="hero_demo_btn", width="stretch"):
                 on_load_demo()
                 st.rerun()
         with c_hist:
-            if st.button("Open History Vault", key="hero_hist_btn", width="stretch"):
+            if st.button("History Vault", key="hero_hist_btn", width="stretch"):
                 st.session_state.active_page = "history"
                 st.rerun()
 

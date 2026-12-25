@@ -201,7 +201,7 @@ def render_dashboard(result):
                 )
 
                 if st.button(
-                    f"Apply {num_checked} Fix{'es' if num_checked != 1 else ''} in Rewrite →" if num_checked > 0 else "Open Resume Rewrite →",
+                    f"Apply {num_checked} Fix{'es' if num_checked != 1 else ''} →" if num_checked > 0 else "Open Rewrite →",
                     type="primary" if num_checked > 0 else "secondary",
                     width="stretch",
                     key="apply_sim_fixes_btn",

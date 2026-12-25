@@ -227,9 +227,9 @@ def render_skills(result, resume_text="", job_title=""):
         else:
             t1, t2, t3 = st.columns(3)
             with t1:
-                show_skills = st.toggle("Matched Skills (Green)", value=True, key="xray_t_skills")
+                show_skills = st.toggle("Skills (Green)", value=True, key="xray_t_skills")
             with t2:
-                show_metrics = st.toggle("Impact Metrics (Gold)", value=True, key="xray_t_metrics")
+                show_metrics = st.toggle("Metrics (Gold)", value=True, key="xray_t_metrics")
             with t3:
                 show_weak = st.toggle("Weak Phrases (Red)", value=True, key="xray_t_weak")
 

@@ -364,7 +364,7 @@ elif page == "deliverables":
             for name, ok in kit_items
         )
 
-        kit_col_l, kit_col_r = st.columns([2.2, 1], gap="medium")
+        kit_col_l, kit_col_r = st.columns([1.9, 1.1], gap="medium")
         with kit_col_l:
             render_html(
                 f"""
@@ -390,7 +390,7 @@ elif page == "deliverables":
             )
             render_html("<div style='height: 12px;'></div>")
             st.download_button(
-                label="Download Career Kit (.zip)",
+                label="Career Kit (.zip)",
                 data=kit_zip_bytes,
                 file_name=f"Vellum_Career_Kit_{role_slug}.zip",
                 mime="application/zip",
@@ -928,15 +928,15 @@ elif page == "history":
                 )
             )
             trend.update_layout(
-                title=dict(text="<b>Audit Score Progression</b>", font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"), x=0.02, xanchor="left"),
+                title=dict(text="<b>Audit Score Progression</b>", font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"), x=0.02, xanchor="left", y=0.95),
                 paper_bgcolor="#111114",
                 plot_bgcolor="rgba(0,0,0,0)",
                 font=dict(family="Inter, sans-serif", size=12, color="#A1A1AA"),
-                height=320,
-                margin=dict(l=28, r=28, t=50, b=36),
+                height=340,
+                margin=dict(l=28, r=28, t=72, b=36),
                 yaxis=dict(range=[0, 105], showgrid=True, gridcolor="rgba(255,255,255,0.06)"),
                 xaxis=dict(showgrid=False),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1),
             )
             st.plotly_chart(trend, width="stretch", config=PLOTLY_CONFIG)
         else:
