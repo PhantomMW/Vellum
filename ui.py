@@ -605,53 +605,30 @@ def render_sidebar():
     with st.sidebar:
         render_html(
             f"""
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 16px 2px; border-bottom: 1px solid rgba(255,255,255,0.07);">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(180deg, #1E1E24 0%, #141418 100%); border: 1px solid rgba(216,180,108,0.38); display: flex; align-items: center; justify-content: center;">
-                        {svg_icon("logo", 16, "#D8B46C", 1.8)}
-                    </div>
-                    <div>
-                        <div style="font-size: 15px; font-weight: 600; color: #F4F4F5; letter-spacing: -0.02em; line-height: 1.1;">ResumeAI</div>
-                        <div style="font-size: 10.5px; color: #71717A; font-family: 'JetBrains Mono', monospace;">PRO SUITE</div>
-                    </div>
+            <div style="display: flex; align-items: center; gap: 11px; padding: 8px 2px 18px 2px; border-bottom: 1px solid rgba(255,255,255,0.07);">
+                <div style="width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(180deg, #1E1E24 0%, #141418 100%); border: 1px solid rgba(216,180,108,0.40); display: flex; align-items: center; justify-content: center;">
+                    {svg_icon("logo", 17, "#D8B46C", 1.8)}
                 </div>
-                <span class="mono-label" style="font-size: 10.5px; color: #A1A1AA; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 6px;">v{APP_VERSION}</span>
+                <div>
+                    <div style="font-size: 16px; font-weight: 600; color: #F4F4F5; letter-spacing: -0.025em; line-height: 1.1;">{APP_TITLE}</div>
+                    <div style="font-size: 10px; color: #71717A; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em; margin-top: 2px;">CAREER STUDIO</div>
+                </div>
             </div>
             """
         )
 
-        # Engine Status Bar
+        # Only show API Key input if the server/environment does not have one configured
         has_key = bool(get_api_key())
-        dot_color = "#34D399" if has_key else "#D8B46C"
-        status_text = "Connected" if has_key else "Key required"
-        dot_anim = "animation: statusPulse 2.4s infinite;" if has_key else ""
-
-        render_html(
-            f"""
-            <div style="margin: 14px 0 10px 0; padding: 11px 12px; background: #121216; border: 1px solid rgba(255,255,255,0.07); border-radius: 10px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
-                    <span class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em;">Engine</span>
-                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: {dot_color}; font-weight: 500;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: {dot_color}; {dot_anim}"></span>
-                        {status_text}
-                    </span>
-                </div>
-                <div style="font-size: 13px; font-weight: 500; color: #E4E4E7;">Gemini 2.5 Flash</div>
-            </div>
-            """
-        )
-
-        with st.expander("API Configuration", expanded=(not has_key)):
-            st.text_input(
-                "Gemini API Key",
-                type="password",
-                key="custom_gemini_api_key",
-                placeholder="AIzaSy...",
-                help="Optional override if GEMINI_API_KEY is not configured in environment or secrets."
-            )
-            if has_key:
-                st.caption("API key active for this session.")
-            else:
+        if not has_key:
+            render_html("<div style='height: 12px;'></div>")
+            with st.expander("API Configuration", expanded=True):
+                st.text_input(
+                    "Gemini API Key",
+                    type="password",
+                    key="custom_gemini_api_key",
+                    placeholder="AIzaSy...",
+                    help="Required when GEMINI_API_KEY is not configured in environment or secrets."
+                )
                 st.caption("Enter a Gemini API key above or set GEMINI_API_KEY in .env / Streamlit Secrets.")
 
         render_html(
@@ -679,20 +656,6 @@ def render_sidebar():
             for ic, label in modules
         )
         render_html(f"<div>{nav_html}</div>")
-
-        render_html(
-            f"""
-            <div style="margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.07);">
-                <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Crafted By</div>
-                <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">Mohammed Wael</div>
-                <div style="font-size: 12px; color: #71717A; margin-top: 2px;">AI &amp; Mechatronics Engineering</div>
-                <a href="https://github.com/PhantomMW/ResumeAI-Pro" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; color: #D8B46C; text-decoration: none; font-weight: 500;">
-                    <span>github.com/PhantomMW</span>
-                    {svg_icon("arrow_up_right", 13, "#D8B46C", 1.8)}
-                </a>
-            </div>
-            """
-        )
 
 
 # ==========================================
@@ -875,13 +838,12 @@ def render_footer():
     render_html(
         f"""
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 6px 2px 16px 2px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 9px;">
                 {svg_icon("logo", 15, "#D8B46C", 1.7)}
-                <span style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">ResumeAI Pro</span>
-                <span class="mono-label" style="font-size: 11px; color: #71717A;">v{APP_VERSION}</span>
+                <span style="font-size: 13.5px; font-weight: 600; color: #F4F4F5; letter-spacing: -0.015em;">{APP_TITLE}</span>
             </div>
-            <div style="font-size: 12.5px; color: #71717A;">
-                Designed &amp; engineered by <span style="color: #E4E4E7; font-weight: 500;">Mohammed Wael</span> · AI &amp; Mechatronics Engineering
+            <div style="font-size: 12px; color: #71717A;">
+                Executive Career &amp; ATS Intelligence
             </div>
         </div>
         """

@@ -14,7 +14,7 @@ load_dotenv()
 
 MODEL_NAME = "gemini-2.5-flash"
 
-APP_TITLE = "ResumeAI Pro"
+APP_TITLE = "Vellum"
 
 APP_VERSION = "2.2"
 

@@ -226,7 +226,7 @@ if st.session_state.result is not None:
         st.download_button(
             label="Download Executive Report (PDF)",
             data=pdf_bytes,
-            file_name="ResumeAI_Pro_Report.pdf",
+            file_name="Vellum_Executive_Report.pdf",
             mime="application/pdf",
             width="stretch"
         )

@@ -93,13 +93,13 @@ def generate_pdf(result, job_title):
         rightMargin=48,
         topMargin=48,
         bottomMargin=48,
-        title=f"ResumeAI Pro Report - {job_title}",
+        title=f"Vellum Executive Report - {job_title}",
     )
 
     title_style, subtitle_style, heading_style, body_style, bullet_style = _build_styles()
     story = []
 
-    story.append(Paragraph("ResumeAI Pro - Executive Audit Report", title_style))
+    story.append(Paragraph("Vellum — Executive Resume Audit", title_style))
     story.append(
         Paragraph(
             f"Target Position: <b>{_safe_paragraph_text(job_title)}</b>",
