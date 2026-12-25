@@ -21,7 +21,7 @@ Benchmark resumes against real hiring criteria, surface missing technical qualif
 
 ## Live Application
 
-- **Streamlit Cloud:** https://phantommw-resumeai.streamlit.app/
+- **Streamlit Cloud:** https://vellum-cv.streamlit.app/
 - **Repository:** https://github.com/PhantomMW/vellum
 
 ---
