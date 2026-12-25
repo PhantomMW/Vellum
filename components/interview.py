@@ -1,5 +1,5 @@
 import streamlit as st
-from utils import render_html
+from utils import render_html, format_html_text
 
 
 def render_interview(result):
@@ -7,7 +7,7 @@ def render_interview(result):
         """
         <div style="margin-bottom: 15px;">
             <h3 style="font-size: 24px; font-weight: 800; margin: 0;" class="gradient-title">🎤 Targeted AI Interview Simulator</h3>
-            <p style="font-size: 13px; color: #94A3B8 !important; margin: 0;">Predicted high-probability interview questions based on your resume and target role</p>
+            <p style="font-size: 13px; color: #94A3B8; margin: 4px 0 0 0;">Predicted high-probability interview questions based on your resume and target role</p>
         </div>
         """
     )
@@ -19,11 +19,12 @@ def render_interview(result):
         return
 
     for index, question in enumerate(questions, start=1):
+        question_html = format_html_text(question)
         with st.expander(f"🎯 Scenario / Question #{index}", expanded=(index == 1)):
             render_html(
                 f"""
                 <div style="padding: 12px 6px; font-size: 15px; font-weight: 500; line-height: 1.7; color: #F1F5F9;">
-                    {question}
+                    {question_html}
                 </div>
                 """
             )

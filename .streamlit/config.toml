@@ -7,10 +7,7 @@ textColor = "#F8FAFC"
 font = "sans serif"
 
 [server]
-headless = true
-enableCORS = false
-enableXsrfProtection = true
-maxUploadSize = 50
+maxUploadSize = 25
 
 [browser]
 gatherUsageStats = false
