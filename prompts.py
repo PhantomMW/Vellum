@@ -1,214 +1,78 @@
 def resume_analysis_prompt(resume_text, job_title, job_description):
+    jd_block = (
+        job_description.strip()
+        if job_description and job_description.strip()
+        else f"No job description was provided. Infer standard industry benchmarks and required stack for a {job_title} role."
+    )
 
     return f"""
 You are an expert ATS System, Senior HR Manager, Technical Recruiter, Career Coach, and Resume Reviewer.
 
-Your task is to perform a complete professional resume analysis.
+Your task is to perform a complete, calibrated, objective professional resume analysis.
 
 ==================================================
 TARGET JOB
 ==================================================
-
 Job Title:
 {job_title}
 
 Job Description:
-{job_description}
+{jd_block}
 
 ==================================================
 RESUME
 ==================================================
-
 {resume_text}
-
-==================================================
-TASK
-==================================================
-
-Analyze the resume exactly as an Applicant Tracking System (ATS) and an experienced HR Manager would.
-
-Evaluate:
-
-- ATS compatibility
-- Resume quality
-- Job matching
-- Grammar
-- Formatting
-- Keywords
-- Hard Skills
-- Soft Skills
-- Experience
-- Education
-- Projects
-- Certifications
-- Missing Skills
-- Career Level
-- Industry Fit
-- Hiring Recommendation
 
 ==================================================
 RETURN FORMAT
 ==================================================
-
-Return ONLY one valid JSON object.
-
-The JSON MUST follow this schema EXACTLY.
+Return ONLY one valid JSON object matching this exact schema:
 
 {{
     "ats_score": 0,
-
     "resume_score": 0,
-
     "job_match": 0,
-
     "grammar_score": 0,
-
     "formatting_score": 0,
-
     "keyword_score": 0,
-
     "career_level": "",
-
     "industry_fit": "",
-
     "summary": "",
-
     "hard_skills": [],
-
     "soft_skills": [],
-
     "strengths": [],
-
     "weaknesses": [],
-
     "matched_skills": [],
-
     "missing_skills": [],
-
     "improvements": [],
-
     "experience_review": "",
-
     "education_review": "",
-
     "projects_review": "",
-
     "certifications_review": "",
-
     "overall_recommendation": "",
-
-"hiring_decision": "",
-
-"hiring_reason": "",
-
-"interview_questions": []
+    "hiring_decision": "",
+    "hiring_reason": "",
+    "interview_questions": []
 }}
 
 ==================================================
 RULES
 ==================================================
+- All 6 scores MUST be integers between 0 and 100.
+- Career Level: Choose ONLY one: Intern, Junior, Mid-Level, Senior, Lead.
+- Industry Fit: Most suitable primary industry.
+- Summary: 3-4 concise executive sentences.
+- Hard Skills: 6-12 atomic technical skills from the resume (prefer individual names like "Python", "PostgreSQL", "Docker" rather than slash-bundled strings).
+- Soft Skills: 5-8 soft/leadership skills.
+- Matched Skills & Missing Skills MUST be strictly mutually exclusive (never list the same skill in both) and use concise atomic skill names.
+- Strengths: 4-6 concrete strengths citing actual resume evidence.
+- Weaknesses: 3-5 candid gaps.
+- Improvements: Exactly 5 practical, high-impact recommendations.
+- Experience/Education/Projects/Certifications Reviews: Specific, actionable critique grounded in the resume.
+- Hiring Decision: Choose ONLY one: Highly Recommended, Recommended, Needs Improvement.
+- Hiring Reason: 2-3 clear sentences explaining the verdict.
+- Interview Questions: Exactly 7 sharp questions tailored to the candidate's actual resume and target job.
 
-ATS Score:
-Return an integer between 0 and 100.
-
-Resume Score:
-Return an integer between 0 and 100.
-
-Job Match:
-Return an integer between 0 and 100 based on the provided job description.
-
-Grammar Score:
-Return an integer between 0 and 100.
-
-Formatting Score:
-Return an integer between 0 and 100.
-
-Keyword Score:
-Return an integer between 0 and 100 based on ATS keyword optimization.
-
-Career Level:
-Choose ONLY one of the following:
-
-Intern
-Junior
-Mid-Level
-Senior
-Lead
-
-Industry Fit:
-Return the most suitable industry for the candidate.
-
-Summary:
-Write 3-5 professional sentences.
-
-Hard Skills:
-Return between 6 and 12 technical skills extracted from the resume.
-
-Soft Skills:
-Return between 5 and 10 soft skills extracted from the resume.
-
-Strengths:
-Return between 5 and 8 strengths.
-
-Weaknesses:
-Return between 3 and 5 weaknesses.
-
-Matched Skills:
-Return technical skills that match the target job.
-
-Missing Skills:
-Return ONLY technical skills missing for the target job.
-
-Improvements:
-Return exactly 5 practical recommendations.
-
-Experience Review:
-Write a professional review of the experience section.
-
-Education Review:
-Write a professional review of the education section.
-
-Projects Review:
-Evaluate the quality and relevance of the projects.
-
-Certifications Review:
-Evaluate the certifications.
-
-Overall Recommendation:
-Provide a concise hiring recommendation.
-
-Hiring Decision:
-Choose ONLY one:
-
-Highly Recommended
-Recommended
-Needs Improvement
-
-Hiring Reason:
-Explain the hiring decision in 2-3 sentences.
-
-Interview Questions:
-Return EXACTLY 7 interview questions specifically related to the target job.
-
-==================================================
-IMPORTANT
-==================================================
-
-Return ONLY valid JSON.
-
-Do NOT return Markdown.
-
-Do NOT use ```json.
-
-Do NOT include explanations.
-
-Do NOT include comments.
-
-Do NOT include additional text.
-
-Every score MUST be an integer.
-
-Every list MUST be a valid JSON array.
-
-The JSON must be directly parsable using Python json.loads().
+Return ONLY valid JSON with no Markdown fences or commentary.
 """

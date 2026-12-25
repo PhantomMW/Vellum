@@ -1,4 +1,5 @@
 from gemini_client import generate_ai_response
+from utils import MAX_RESUME_CHARS, MAX_JD_CHARS
 
 
 def generate_cover_letter(
@@ -18,15 +19,16 @@ Job Title:
 {job_title}
 
 Job Description:
-{job_description}
+{(job_description or '')[:MAX_JD_CHARS]}
 
 Resume:
-{resume_text}
+{(resume_text or '')[:MAX_RESUME_CHARS]}
 
 Requirements:
 - Tone: {tone}
 - Strictly concise (one page maximum, 3-4 tight paragraphs)
-- Sharp opening hook (no generic "I am writing to apply..." cliché)
+- Output clean plain prose ready to send — do NOT use markdown asterisks (**bold**), hash headings (#), or code fences
+- Sharp opening hook (avoid generic "I am writing to apply..." clichés)
 - Reference specific verified skills and quantified projects from the resume
 - Connect directly to the target role's priorities
 - Confident closing call to action

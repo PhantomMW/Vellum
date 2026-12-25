@@ -16,9 +16,6 @@ except ImportError:
 
 @functools.lru_cache(maxsize=16)
 def _get_modern_client(api_key):
-    """
-    Thread-safe, per-key isolated Gemini client cache (safe for concurrent Streamlit Cloud users).
-    """
     return modern_genai.Client(api_key=api_key)
 
 
@@ -58,7 +55,10 @@ def generate_ai_response(prompt, retries=3, json_mode=False):
             if _USE_MODERN_SDK:
                 client = _get_modern_client(current_key)
                 cfg = (
-                    modern_genai_types.GenerateContentConfig(response_mime_type="application/json")
+                    modern_genai_types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.2,
+                    )
                     if json_mode else None
                 )
                 response = client.models.generate_content(
@@ -68,7 +68,11 @@ def generate_ai_response(prompt, retries=3, json_mode=False):
                 )
             else:
                 legacy_genai.configure(api_key=current_key)
-                model = legacy_genai.GenerativeModel(MODEL_NAME)
+                gen_cfg = (
+                    {"response_mime_type": "application/json", "temperature": 0.2}
+                    if json_mode else None
+                )
+                model = legacy_genai.GenerativeModel(MODEL_NAME, generation_config=gen_cfg)
                 response = model.generate_content(prompt)
 
             text = getattr(response, "text", None)

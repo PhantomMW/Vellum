@@ -1,4 +1,23 @@
 from gemini_client import generate_ai_response
+from utils import MAX_RESUME_CHARS, MAX_JD_CHARS, safe_int
+
+
+def _format_audit_context(audit_result):
+    if not isinstance(audit_result, dict):
+        return ""
+    missing = ", ".join((audit_result.get("missing_skills") or [])[:10]) or "None"
+    weaknesses = "; ".join((audit_result.get("weaknesses") or [])[:5]) or "None"
+    improvements = "; ".join((audit_result.get("improvements") or [])[:5]) or "None"
+    return (
+        f"\nActive Vellum Audit Telemetry (stay 100% consistent with these findings):\n"
+        f"- ATS Score: {safe_int(audit_result.get('ats_score'))}% | "
+        f"Resume Quality: {safe_int(audit_result.get('resume_score'))}% | "
+        f"Job Match: {safe_int(audit_result.get('job_match'))}%\n"
+        f"- Hiring Verdict: {audit_result.get('hiring_decision') or 'N/A'}\n"
+        f"- Missing Skills: {missing}\n"
+        f"- Key Weaknesses: {weaknesses}\n"
+        f"- Priority Improvements: {improvements}\n"
+    )
 
 
 def ask_resume_ai(
@@ -6,11 +25,11 @@ def ask_resume_ai(
     job_title,
     job_description,
     question,
-    chat_history=None
+    chat_history=None,
+    audit_result=None,
 ):
     history_block = ""
     if chat_history:
-        # Include the most recent 6 turns for crisp conversational continuity
         recent = chat_history[-6:]
         formatted = []
         for msg in recent:
@@ -21,20 +40,23 @@ def ask_resume_ai(
         if formatted:
             history_block = "\nPrevious Conversation:\n" + "\n".join(formatted) + "\n"
 
+    audit_block = _format_audit_context(audit_result)
+
     prompt = f"""
 You are an Executive Career Advisor and Senior Technical Recruiter inside Vellum.
 
-Answer the candidate's question grounded strictly in their resume and target role.
+Answer the candidate's question grounded strictly in their resume, target role, and active audit telemetry.
 Be direct, practical, specific, and concise — avoid generic filler.
 
 Target Job:
 {job_title}
 
 Job Description:
-{job_description}
+{(job_description or '')[:MAX_JD_CHARS]}
 
 Resume:
-{resume_text}
+{(resume_text or '')[:MAX_RESUME_CHARS]}
+{audit_block}
 {history_block}
 Candidate's Question:
 {question}

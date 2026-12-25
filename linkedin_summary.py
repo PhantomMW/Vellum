@@ -1,4 +1,5 @@
 from gemini_client import generate_ai_response
+from utils import MAX_RESUME_CHARS
 
 
 def generate_linkedin_summary(
@@ -17,12 +18,13 @@ Target Job:
 {job_title}
 
 Resume:
-{resume_text}
+{(resume_text or '')[:MAX_RESUME_CHARS]}
 
 Requirements:
 - Tone: {tone}
 - First person, authentic human voice (no buzzword clichés like "results-driven rockstar")
-- Around 180-220 words with clean short paragraphs for mobile readability
+- Output clean plain prose with short paragraphs (no markdown asterisks or hash headings)
+- Around 180-220 words optimized for mobile readability
 - Highlight core technical strengths and verified achievements
 - Close with clear direction and openness to relevant opportunities
 """

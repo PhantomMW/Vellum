@@ -17,7 +17,7 @@ from components.interview import render_interview
 from results import render_results
 
 from analyzer import analyze_resume
-from utils import render_html, escape_html, format_html_text, safe_int
+from utils import render_html, escape_html, format_html_text, safe_int, slugify_filename
 from demo_data import DEMO_RESULT, DEMO_RESUME_TEXT, DEMO_JOB_TITLE, DEMO_JOB_DESCRIPTION
 
 from cover_letter import generate_cover_letter
@@ -30,11 +30,15 @@ from report import (
     generate_pdf,
     generate_cover_letter_pdf,
     generate_rewritten_resume_pdf,
+    generate_interview_prep_pdf,
+    build_career_kit_zip,
 )
+
+PLOTLY_CONFIG = {"displayModeBar": False}
 
 
 # ==========================================
-# Cached In-Memory PDF Generators
+# Cached In-Memory Export Generators
 # ==========================================
 
 @st.cache_data(show_spinner=False)
@@ -52,6 +56,41 @@ def _cached_rewrite_pdf(resume_text):
     return generate_rewritten_resume_pdf(resume_text)
 
 
+@st.cache_data(show_spinner=False)
+def _cached_interview_pdf(result_json, job_title, answers_json, evals_json):
+    answers_raw = json.loads(answers_json)
+    evals_raw = json.loads(evals_json)
+    answers = {int(k): v for k, v in answers_raw.items()}
+    evals = {int(k): v for k, v in evals_raw.items()}
+    return generate_interview_prep_pdf(json.loads(result_json), job_title, answers, evals)
+
+
+@st.cache_data(show_spinner=False)
+def _cached_career_kit_zip(
+    result_json,
+    job_title,
+    cover_letter,
+    rewritten_resume,
+    linkedin_summary,
+    career_json,
+    answers_json,
+    evals_json,
+):
+    answers = {int(k): v for k, v in json.loads(answers_json).items()}
+    evals = {int(k): v for k, v in json.loads(evals_json).items()}
+    career = json.loads(career_json) if career_json else None
+    return build_career_kit_zip(
+        result=json.loads(result_json),
+        job_title=job_title,
+        cover_letter=cover_letter,
+        rewritten_resume=rewritten_resume,
+        linkedin_summary=linkedin_summary,
+        career=career,
+        interview_answers=answers,
+        interview_evals=evals,
+    )
+
+
 # ==========================================
 # Session State Initialization
 # ==========================================
@@ -59,6 +98,7 @@ def _cached_rewrite_pdf(resume_text):
 DEFAULT_STATES = {
     "active_page": "intake",
     "result": None,
+    "previous_result": None,
     "resume_text": "",
     "job_title": "",
     "job_description": "",
@@ -70,6 +110,8 @@ DEFAULT_STATES = {
     "interview_evals": {},
     "interview_answers": {},
     "skill_bridge_output": None,
+    "selected_rewrite_fixes": [],
+    "simulated_ats_score": None,
     "is_demo": False,
     "show_api_override": False,
     "uploader_version": 0,
@@ -93,8 +135,9 @@ def clear_generated_assets():
     st.session_state.interview_evals = {}
     st.session_state.interview_answers = {}
     st.session_state.skill_bridge_output = None
+    st.session_state.selected_rewrite_fixes = []
+    st.session_state.simulated_ats_score = None
 
-    # Clear ephemeral widget keys so stale text never bleeds into a new audit/snapshot
     ephemeral_keys = [
         "cl_editor",
         "rw_editor",
@@ -109,12 +152,13 @@ def clear_generated_assets():
         st.session_state.pop(k, None)
 
     for k in list(st.session_state.keys()):
-        if str(k).startswith("practice_answer_"):
+        if str(k).startswith(("practice_answer_", "sim_check_")):
             st.session_state.pop(k, None)
 
 
 def reset_analysis():
     st.session_state.result = None
+    st.session_state.previous_result = None
     st.session_state.resume_text = ""
     st.session_state.job_title = ""
     st.session_state.job_description = ""
@@ -126,6 +170,7 @@ def reset_analysis():
 
 def load_demo_audit():
     clear_generated_assets()
+    st.session_state.previous_result = None
     st.session_state.result = copy.deepcopy(DEMO_RESULT)
     st.session_state.resume_text = DEMO_RESUME_TEXT
     st.session_state.job_title = DEMO_JOB_TITLE
@@ -205,6 +250,7 @@ if page == "intake":
             st.stop()
 
         clear_generated_assets()
+        st.session_state.previous_result = None
         st.session_state.result = result
         st.session_state.resume_text = extracted_text
         st.session_state.job_title = job_title.strip()
@@ -232,16 +278,17 @@ elif page == "dashboard":
         render_results(
             result=st.session_state.result,
             job_title=st.session_state.job_title,
+            previous_result=st.session_state.previous_result,
         )
 
 
 # ==========================================
-# Workspace 3: Skills Gap Lab
+# Workspace 3: Skills & X-Ray Lab
 # ==========================================
 
 elif page == "skills":
     if st.session_state.result is None:
-        render_empty_audit_gate("Skills Gap Lab")
+        render_empty_audit_gate("Skills & X-Ray Lab")
     else:
         render_skills(
             result=st.session_state.result,
@@ -277,58 +324,138 @@ elif page == "interview":
 
 
 # ==========================================
-# Workspace 6: Deliverables Studio
+# Workspace 6: Deliverables Studio + Complete Career Kit
 # ==========================================
 
 elif page == "deliverables":
     if st.session_state.result is None:
         render_empty_audit_gate("Deliverables Studio")
     else:
+        role_slug = slugify_filename(st.session_state.job_title, fallback="Resume")
+        result_key = json.dumps(st.session_state.result, sort_keys=True, default=str)
+        answers_key = json.dumps({str(k): v for k, v in (st.session_state.interview_answers or {}).items()}, sort_keys=True)
+        evals_key = json.dumps({str(k): v for k, v in (st.session_state.interview_evals or {}).items()}, sort_keys=True)
+        career_key = json.dumps(st.session_state.career, sort_keys=True, default=str) if st.session_state.career else ""
+
         render_html(
             """
             <div style="margin-bottom: 14px;">
                 <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">Deliverables Studio</div>
-                <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Tailored Career Assets &amp; Exports</h3>
+                <h3 style="font-size: 22px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Tailored Career Assets &amp; Complete Kit</h3>
             </div>
             """
         )
 
+        # Complete Career Kit Bundle Banner
+        kit_items = [
+            ("Audit PDF", True),
+            ("Interview Sheet", True),
+            ("Cover Letter", bool(st.session_state.cover_letter)),
+            ("ATS Rewrite", bool(st.session_state.rewritten_resume)),
+            ("LinkedIn", bool(st.session_state.linkedin_summary)),
+            ("Roadmap", bool(st.session_state.career)),
+        ]
+        kit_ready = sum(1 for _, ok in kit_items if ok)
+        kit_pills = "".join(
+            f'<span class="mono-label" style="font-size:10.5px; padding:3px 8px; border-radius:6px; '
+            f'background:{"rgba(52,211,153,0.10)" if ok else "rgba(255,255,255,0.03)"}; '
+            f'border:1px solid {"rgba(52,211,153,0.30)" if ok else "rgba(255,255,255,0.08)"}; '
+            f'color:{"#6EE7B7" if ok else "#71717A"};">{"✓ " if ok else ""}{name}</span>'
+            for name, ok in kit_items
+        )
+
+        kit_col_l, kit_col_r = st.columns([2.2, 1], gap="medium")
+        with kit_col_l:
+            render_html(
+                f"""
+                <div class="studio-card" style="padding: 16px 20px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                        <span style="font-size: 14px; font-weight: 600; color: #F4F4F5;">Complete Career Kit Bundle</span>
+                        <span class="mono-label" style="font-size: 11px; color: #D8B46C;">{kit_ready}/{len(kit_items)} ASSETS READY</span>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">{kit_pills}</div>
+                </div>
+                """
+            )
+        with kit_col_r:
+            kit_zip_bytes = _cached_career_kit_zip(
+                result_key,
+                st.session_state.job_title,
+                st.session_state.cover_letter,
+                st.session_state.rewritten_resume,
+                st.session_state.linkedin_summary,
+                career_key,
+                answers_key,
+                evals_key,
+            )
+            render_html("<div style='height: 12px;'></div>")
+            st.download_button(
+                label="Download Career Kit (.zip)",
+                data=kit_zip_bytes,
+                file_name=f"Vellum_Career_Kit_{role_slug}.zip",
+                mime="application/zip",
+                width="stretch",
+            )
+
+        render_html("<div style='height: 12px;'></div>")
+
         has_source_resume = bool(st.session_state.resume_text and st.session_state.resume_text.strip())
 
         tab_report, tab_cover, tab_rewrite, tab_linkedin, tab_career = st.tabs([
-            "PDF Dossier",
+            "PDF Dossiers",
             "Cover Letter",
             "Resume Rewrite",
             "LinkedIn",
             "Career Roadmap",
         ])
 
-        # Tab 1: Executive PDF Dossier
+        # Tab 1: Executive & Interview Prep PDF Dossiers
         with tab_report:
-            render_html(
-                f"""
-                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                    {svg_icon("download", 17, "#D8B46C")}
-                    <div>
-                        <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Executive Audit PDF</div>
-                        <div style="font-size: 13px; color: #71717A;">Structured PDF with 6-vector scorecard, skills matrix, section reviews, and interview prep.</div>
+            d1, d2 = st.columns(2, gap="medium")
+            with d1:
+                render_html(
+                    f"""
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        {svg_icon("download", 17, "#D8B46C")}
+                        <div>
+                            <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Executive Audit PDF</div>
+                            <div style="font-size: 12.5px; color: #71717A;">Full 6-vector scorecard, skills matrix, section reviews, and questions.</div>
+                        </div>
                     </div>
-                </div>
-                """
-            )
-            result_key = json.dumps(st.session_state.result, sort_keys=True, default=str)
-            pdf_bytes = _cached_report_pdf(result_key, st.session_state.job_title)
-            st.download_button(
-                label="Download Executive Report (PDF)",
-                data=pdf_bytes,
-                file_name="Vellum_Executive_Report.pdf",
-                mime="application/pdf",
-                width="stretch",
-            )
+                    """
+                )
+                pdf_bytes = _cached_report_pdf(result_key, st.session_state.job_title)
+                st.download_button(
+                    label="Download Executive Report (PDF)",
+                    data=pdf_bytes,
+                    file_name=f"Vellum_Audit_{role_slug}.pdf",
+                    mime="application/pdf",
+                    width="stretch",
+                )
+            with d2:
+                render_html(
+                    f"""
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                        {svg_icon("mic", 17, "#D8B46C")}
+                        <div>
+                            <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Interview Prep Dossier</div>
+                            <div style="font-size: 12.5px; color: #71717A;">Printable sheet with all 7 questions, your answers, scores &amp; STAR models.</div>
+                        </div>
+                    </div>
+                    """
+                )
+                int_pdf_bytes = _cached_interview_pdf(result_key, st.session_state.job_title, answers_key, evals_key)
+                st.download_button(
+                    label="Download Interview Sheet (PDF)",
+                    data=int_pdf_bytes,
+                    file_name=f"Vellum_Interview_Prep_{role_slug}.pdf",
+                    mime="application/pdf",
+                    width="stretch",
+                )
 
         # Tab 2: Cover Letter
         with tab_cover:
-            c1, c2 = st.columns([2, 1.2])
+            c1, c2 = st.columns([1.7, 1.3])
             with c1:
                 render_html(
                     f"""
@@ -336,7 +463,7 @@ elif page == "deliverables":
                         {svg_icon("mail", 17, "#D8B46C")}
                         <div>
                             <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">Tailored Cover Letter</div>
-                            <div style="font-size: 13px; color: #71717A;">Choose your tone and synthesize a concise role-specific letter.</div>
+                            <div style="font-size: 13px; color: #71717A;">Choose your tone and synthesize a clean, recruiter-ready letter.</div>
                         </div>
                     </div>
                     """
@@ -381,20 +508,22 @@ elif page == "deliverables":
                         key="cl_editor",
                         on_change=_sync_cl,
                     )
+                    st.session_state.cover_letter = edited_cl
+
                     with st.expander("Copy-Ready Plain Text"):
                         st.code(edited_cl, language="markdown")
                     cover_pdf_bytes = _cached_cover_pdf(edited_cl)
                     st.download_button(
                         label="Download Cover Letter (PDF)",
                         data=cover_pdf_bytes,
-                        file_name="Vellum_Cover_Letter.pdf",
+                        file_name=f"Vellum_Cover_Letter_{role_slug}.pdf",
                         mime="application/pdf",
                         width="stretch",
                     )
 
-        # Tab 3: Resume Rewrite + Side-by-Side Comparison
+        # Tab 3: Resume Rewrite + Side-by-Side + 1-Click Re-Audit Proof Loop
         with tab_rewrite:
-            r1, r2 = st.columns([2, 1.2])
+            r1, r2 = st.columns([1.7, 1.3])
             with r1:
                 render_html(
                     f"""
@@ -402,7 +531,7 @@ elif page == "deliverables":
                         {svg_icon("pen", 17, "#D8B46C")}
                         <div>
                             <div style="font-size: 15px; font-weight: 600; color: #F4F4F5;">ATS Resume Rewrite</div>
-                            <div style="font-size: 13px; color: #71717A;">Reframe bullets with sharp action verbs and compare side-by-side.</div>
+                            <div style="font-size: 13px; color: #71717A;">Reframe bullets with sharp impact metrics, compare side-by-side, and re-audit.</div>
                         </div>
                     </div>
                     """
@@ -410,9 +539,26 @@ elif page == "deliverables":
             with r2:
                 rw_focus = st.selectbox(
                     "Optimization focus",
-                    ["ATS & Impact Metrics", "Executive Leadership", "Technical Depth & Architecture"],
+                    ["ATS & Impact Metrics", "Executive Leadership", "Technical Architecture"],
                     label_visibility="collapsed",
                     key="rewrite_focus",
+                )
+
+            selected_fixes = st.session_state.get("selected_rewrite_fixes") or []
+            if selected_fixes:
+                fixes_preview = "".join(
+                    f'<div style="font-size:12.5px; color:#E4E4E7; margin-top:4px;">• {escape_html(fx)}</div>'
+                    for fx in selected_fixes
+                )
+                render_html(
+                    f"""
+                    <div style="margin: 10px 0; padding: 12px 16px; background: rgba(216,180,108,0.08); border: 1px solid rgba(216,180,108,0.28); border-radius: 10px;">
+                        <div class="mono-label" style="font-size: 10px; color: #D8B46C; text-transform: uppercase;">
+                            {len(selected_fixes)} Simulator Fix{'es' if len(selected_fixes) != 1 else ''} Queued for Rewrite
+                        </div>
+                        {fixes_preview}
+                    </div>
+                    """
                 )
 
             render_html("<div style='height: 10px;'></div>")
@@ -426,6 +572,7 @@ elif page == "deliverables":
                             st.session_state.job_title,
                             st.session_state.job_description,
                             focus=rw_focus,
+                            priority_fixes=selected_fixes,
                         )
                     if draft.startswith("⚠️"):
                         _handle_ai_error(draft)
@@ -470,19 +617,50 @@ elif page == "deliverables":
                             key="rw_editor",
                             on_change=_sync_rw,
                         )
+                    st.session_state.rewritten_resume = edited_rw
 
-                    resume_pdf_bytes = _cached_rewrite_pdf(edited_rw)
-                    st.download_button(
-                        label="Download Rewritten Resume (PDF)",
-                        data=resume_pdf_bytes,
-                        file_name="Vellum_Rewritten_Resume.pdf",
-                        mime="application/pdf",
-                        width="stretch",
-                    )
+                    act_l, act_r = st.columns(2, gap="medium")
+                    with act_l:
+                        resume_pdf_bytes = _cached_rewrite_pdf(edited_rw)
+                        st.download_button(
+                            label="Download Rewritten Resume (PDF)",
+                            data=resume_pdf_bytes,
+                            file_name=f"Vellum_Resume_{role_slug}.pdf",
+                            mime="application/pdf",
+                            width="stretch",
+                        )
+                    with act_r:
+                        if st.button("Re-Audit Rewritten Resume  →", type="primary", width="stretch", key="reaudit_rw_btn"):
+                            with st.spinner("Re-auditing your optimized resume to measure real score lift..."):
+                                new_res = analyze_resume(
+                                    resume_text=edited_rw,
+                                    job_title=st.session_state.job_title,
+                                    job_description=st.session_state.job_description,
+                                )
+                            if new_res.get("_error"):
+                                _handle_ai_error(new_res.get("_error_message", "Re-audit failed."))
+                            else:
+                                st.session_state.previous_result = copy.deepcopy(st.session_state.result)
+                                st.session_state.result = new_res
+                                st.session_state.resume_text = edited_rw
+                                st.session_state.is_demo = False
+                                st.session_state.simulated_ats_score = None
+                                st.session_state.selected_rewrite_fixes = []
+                                for k in list(st.session_state.keys()):
+                                    if str(k).startswith("sim_check_"):
+                                        st.session_state.pop(k, None)
+                                save_analysis(
+                                    f"{st.session_state.job_title} (Optimized)",
+                                    new_res,
+                                    resume_text=edited_rw,
+                                    job_description=st.session_state.job_description,
+                                )
+                                st.session_state.active_page = "dashboard"
+                                st.rerun()
 
         # Tab 4: LinkedIn Summary
         with tab_linkedin:
-            l1, l2 = st.columns([2, 1.2])
+            l1, l2 = st.columns([1.7, 1.3])
             with l1:
                 render_html(
                     f"""
@@ -534,6 +712,7 @@ elif page == "deliverables":
                         key="li_editor",
                         on_change=_sync_li,
                     )
+                    st.session_state.linkedin_summary = edited_li
                     with st.expander("Copy-Ready Text"):
                         st.code(edited_li, language="markdown")
 
@@ -630,7 +809,7 @@ elif page == "deliverables":
 
 
 # ==========================================
-# Workspace 7: Multi-Turn Resume Copilot
+# Workspace 7: Multi-Turn Resume Copilot (Audit-Aware!)
 # ==========================================
 
 elif page == "copilot":
@@ -655,11 +834,12 @@ elif page == "copilot":
                     st.session_state.chat_messages = []
                     st.rerun()
 
+        # Concise starter prompts (zero ellipsis truncation)
         starters = [
-            "Rewrite my weakest bullet point with stronger impact.",
-            "What are my top 3 ATS red flags for this role?",
-            "Write a 30-second recruiter elevator pitch for me.",
-            "How should I address my missing skills in interviews?",
+            "Fix my weakest resume bullet",
+            "Top 3 ATS red flags to fix",
+            "Write a 30-second elevator pitch",
+            "Address my missing skills in interviews",
         ]
 
         pending_prompt = None
@@ -696,6 +876,7 @@ elif page == "copilot":
                         st.session_state.job_description,
                         user_query,
                         chat_history=st.session_state.chat_messages,
+                        audit_result=st.session_state.result,
                     )
                 if reply.startswith("⚠️"):
                     _handle_ai_error(reply)
@@ -721,43 +902,50 @@ elif page == "history":
 
     history = load_history()
     if history:
-        labels = [f"#{i+1} {str(h.get('job', 'Role'))[:18]}" for i, h in enumerate(history)]
-        ats_vals = [safe_int(h.get("ats", 0)) for h in history]
-        res_vals = [safe_int(h.get("resume", 0)) for h in history]
+        if len(history) >= 2:
+            labels = [f"#{i+1} {str(h.get('job', 'Role'))[:14]}" for i, h in enumerate(history)]
+            ats_vals = [safe_int(h.get("ats", 0)) for h in history]
+            res_vals = [safe_int(h.get("resume", 0)) for h in history]
+            match_vals = [safe_int(h.get("job_match", 0)) for h in history]
 
-        trend = go.Figure()
-        trend.add_trace(
-            go.Scatter(
-                x=labels,
-                y=ats_vals,
-                mode="lines+markers",
-                name="ATS Score",
-                line=dict(color="#D8B46C", width=2.5),
-                marker=dict(size=7, color="#F4EFE6"),
+            trend = go.Figure()
+            trend.add_trace(
+                go.Scatter(
+                    x=labels, y=ats_vals, mode="lines+markers", name="ATS Score",
+                    line=dict(color="#D8B46C", width=2.5), marker=dict(size=7, color="#F4EFE6"),
+                )
             )
-        )
-        trend.add_trace(
-            go.Scatter(
-                x=labels,
-                y=res_vals,
-                mode="lines+markers",
-                name="Resume Quality",
-                line=dict(color="#34D399", width=2.5),
-                marker=dict(size=7, color="#6EE7B7"),
+            trend.add_trace(
+                go.Scatter(
+                    x=labels, y=res_vals, mode="lines+markers", name="Resume Quality",
+                    line=dict(color="#34D399", width=2.5), marker=dict(size=7, color="#6EE7B7"),
+                )
             )
-        )
-        trend.update_layout(
-            title=dict(text="<b>Audit Score Progression</b>", font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"), x=0.02, xanchor="left"),
-            paper_bgcolor="#111114",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(family="Inter, sans-serif", size=12, color="#A1A1AA"),
-            height=320,
-            margin=dict(l=28, r=28, t=50, b=36),
-            yaxis=dict(range=[0, 105], showgrid=True, gridcolor="rgba(255,255,255,0.06)"),
-            xaxis=dict(showgrid=False),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        )
-        st.plotly_chart(trend, width="stretch")
+            trend.add_trace(
+                go.Scatter(
+                    x=labels, y=match_vals, mode="lines+markers", name="Job Match",
+                    line=dict(color="#60A5FA", width=2, dash="dot"), marker=dict(size=6, color="#93C5FD"),
+                )
+            )
+            trend.update_layout(
+                title=dict(text="<b>Audit Score Progression</b>", font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"), x=0.02, xanchor="left"),
+                paper_bgcolor="#111114",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(family="Inter, sans-serif", size=12, color="#A1A1AA"),
+                height=320,
+                margin=dict(l=28, r=28, t=50, b=36),
+                yaxis=dict(range=[0, 105], showgrid=True, gridcolor="rgba(255,255,255,0.06)"),
+                xaxis=dict(showgrid=False),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            )
+            st.plotly_chart(trend, width="stretch", config=PLOTLY_CONFIG)
+        else:
+            only = history[0]
+            h1, h2, h3 = st.columns(3)
+            h1.metric("Latest ATS", f"{safe_int(only.get('ats', 0))}%")
+            h2.metric("Resume Quality", f"{safe_int(only.get('resume', 0))}%")
+            h3.metric("Job Match", f"{safe_int(only.get('job_match', 0))}%")
+            st.caption("Run another audit or click 'Re-Audit Rewritten Resume' in Deliverables Studio to plot your score progression curve.")
 
         render_html("<div style='height: 10px;'></div>")
 
@@ -771,12 +959,14 @@ elif page == "history":
                     st.markdown(
                         f"- **ATS Score:** `{safe_int(item.get('ats', 0))}%`\n"
                         f"- **Resume Quality:** `{safe_int(item.get('resume', 0))}%`\n"
+                        f"- **Job Match:** `{safe_int(item.get('job_match', 0))}%`\n"
                         f"- **Hiring Verdict:** `{item.get('decision', 'N/A')}`"
                     )
                 with col_act:
                     if isinstance(item.get("snapshot"), dict):
                         if st.button("Open Snapshot  →", key=f"load_snap_{rev_idx}", width="stretch"):
                             clear_generated_assets()
+                            st.session_state.previous_result = None
                             st.session_state.result = copy.deepcopy(item["snapshot"])
                             st.session_state.job_title = item.get("job", "Saved Audit")
                             st.session_state.resume_text = item.get("resume_text", "")
@@ -787,7 +977,8 @@ elif page == "history":
                     else:
                         st.caption("Snapshot unavailable")
 
-        render_html("<div style='height: 10px;'></div>")
+        st.caption("History is stored privately in your browser session and never shared across users.")
+        render_html("<div style='height: 8px;'></div>")
         if st.button("Clear History Vault", width="stretch", key="clear_vault_btn"):
             clear_history()
             st.rerun()

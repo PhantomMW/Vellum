@@ -1,5 +1,5 @@
 import streamlit as st
-from utils import render_html, escape_html, safe_int
+from utils import render_html, escape_html, safe_int, compute_overall_score, score_tier
 from components.icons import svg_icon
 
 from components.metrics import render_metrics
@@ -8,37 +8,50 @@ from components.charts import render_charts
 from components.decision import render_decision
 
 
-def render_results(result, job_title):
+def render_results(result, job_title, previous_result=None):
     ats = safe_int(result.get("ats_score", 0))
-    resume = safe_int(result.get("resume_score", 0))
     match = safe_int(result.get("job_match", 0))
-    grammar = safe_int(result.get("grammar_score", 0))
-    formatting = safe_int(result.get("formatting_score", 0))
-    keywords = safe_int(result.get("keyword_score", 0))
-    overall = round((ats + resume + match + grammar + formatting + keywords) / 6)
+    overall = compute_overall_score(result)
 
     decision = escape_html(result.get("hiring_decision") or "Pending")
     career_level = escape_html(result.get("career_level") or "Unspecified")
     industry_fit = escape_html(result.get("industry_fit") or "General")
     safe_job_title = escape_html(job_title or "Target Position")
 
-    ring_color = "#34D399" if overall >= 80 else ("#D8B46C" if overall >= 60 else "#F87171")
+    ring_color, _ = score_tier(overall)
 
-    # Executive Snapshot Hero Card
+    # Optional Before -> After overall improvement badge after Re-Audit
+    delta_badge = ""
+    if isinstance(previous_result, dict):
+        prev_overall = compute_overall_score(previous_result)
+        diff = overall - prev_overall
+        if diff != 0:
+            sign = "+" if diff > 0 else ""
+            d_color = "#34D399" if diff > 0 else "#F87171"
+            d_bg = "rgba(52,211,153,0.14)" if diff > 0 else "rgba(248,113,113,0.14)"
+            delta_badge = (
+                f'<span class="mono-label" style="font-size:10.5px; color:{d_color}; background:{d_bg}; '
+                f'border:1px solid {d_color}; padding:3px 9px; border-radius:999px; margin-left:8px;">'
+                f'{sign}{diff} pts vs previous</span>'
+            )
+
     render_html(
         f"""
-        <div class="studio-card" style="padding: 26px 28px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 22px;">
+        <div class="studio-card" style="padding: 26px 28px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 22px;">
             <div style="flex: 1; min-width: 260px;">
-                <div style="display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; background: rgba(216,180,108,0.10); border: 1px solid rgba(216,180,108,0.28); border-radius: 999px; margin-bottom: 10px;">
-                    {svg_icon("check_circle", 14, "#D8B46C")}
-                    <span class="mono-label" style="font-size: 10.5px; color: #E5C585; text-transform: uppercase; letter-spacing: 0.06em;">Audit Completed</span>
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+                    <div style="display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; background: rgba(216,180,108,0.10); border: 1px solid rgba(216,180,108,0.28); border-radius: 999px;">
+                        {svg_icon("check_circle", 14, "#D8B46C")}
+                        <span class="mono-label" style="font-size: 10.5px; color: #E5C585; text-transform: uppercase; letter-spacing: 0.06em;">Audit Completed</span>
+                    </div>
+                    {delta_badge}
                 </div>
 
                 <h2 style="font-size: 27px; font-weight: 600; margin: 0 0 6px 0; color: #F4F4F5; letter-spacing: -0.03em;">
                     {safe_job_title}
                 </h2>
                 <p style="font-size: 13.5px; color: #A1A1AA; margin: 0 0 16px 0; max-width: 580px; line-height: 1.6;">
-                    Multi-dimensional ATS calibration, hiring verdict simulation, and interactive visual telemetry.
+                    Multi-dimensional ATS calibration, interactive score simulation, and visual telemetry.
                 </p>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -62,7 +75,7 @@ def render_results(result, job_title):
                     </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 10px; border-left: 1px solid rgba(255,255,255,0.08); padding-left: 18px;">
+                <div class="hero-stats-rail" style="display: flex; flex-direction: column; gap: 10px; border-left: 1px solid rgba(255,255,255,0.08); padding-left: 18px;">
                     <div>
                         <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">ATS Pass</div>
                         <div class="mono-label" style="font-size: 18px; font-weight: 600; color: #F4F4F5;">{ats}%</div>
@@ -77,28 +90,28 @@ def render_results(result, job_title):
         """
     )
 
-    # Quick Action Strip (Direct Jump to Interactive Labs)
+    # Concise Quick-Action Strip (zero truncation at 1280px)
     q1, q2, q3, q4 = st.columns(4)
     with q1:
-        if st.button("Skills Gap Lab  →", key="dash_jump_skills", width="stretch"):
+        if st.button("Skills & X-Ray  →", key="dash_jump_skills", width="stretch"):
             st.session_state.active_page = "skills"
             st.rerun()
     with q2:
-        if st.button("Practice Interview  →", key="dash_jump_interview", width="stretch"):
+        if st.button("Mock Interview  →", key="dash_jump_interview", width="stretch"):
             st.session_state.active_page = "interview"
             st.rerun()
     with q3:
-        if st.button("Generate Deliverables  →", key="dash_jump_deliv", width="stretch"):
+        if st.button("Deliverables  →", key="dash_jump_deliv", width="stretch"):
             st.session_state.active_page = "deliverables"
             st.rerun()
     with q4:
-        if st.button("Ask Resume Copilot  →", key="dash_jump_copilot", width="stretch"):
+        if st.button("Resume Copilot  →", key="dash_jump_copilot", width="stretch"):
             st.session_state.active_page = "copilot"
             st.rerun()
 
     render_html("<div style='height: 16px;'></div>")
 
-    render_metrics(result)
+    render_metrics(result, previous_result=previous_result)
     render_decision(result)
 
     render_html("<div style='height: 14px;'></div>")

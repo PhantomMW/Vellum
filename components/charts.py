@@ -7,6 +7,7 @@ from utils import render_html, safe_int
 CHART_FONT = dict(family="Inter, -apple-system, sans-serif", size=12.5, color="#A1A1AA")
 GRID_COLOR = "rgba(255, 255, 255, 0.06)"
 SURFACE_BG = "#111114"
+PLOTLY_CONFIG = {"displayModeBar": False}
 
 
 def apply_editorial_layout(fig, title="", height=400):
@@ -75,7 +76,7 @@ def render_charts(result):
         )
         fig_bar.update_layout(yaxis=dict(range=[0, 115]))
         apply_editorial_layout(fig_bar, "Vector Benchmark", 400)
-        st.plotly_chart(fig_bar, width="stretch")
+        st.plotly_chart(fig_bar, width="stretch", config=PLOTLY_CONFIG)
 
     with col2:
         radar = go.Figure()
@@ -118,7 +119,7 @@ def render_charts(result):
                 ),
             ),
         )
-        st.plotly_chart(radar, width="stretch")
+        st.plotly_chart(radar, width="stretch", config=PLOTLY_CONFIG)
 
     render_html("<div style='height: 10px;'></div>")
 
@@ -140,16 +141,17 @@ def render_charts(result):
                             colors=["#D8B46C", "#60A5FA", "#F87171"],
                             line=dict(color=SURFACE_BG, width=3),
                         ),
-                        textposition="inside",
+                        textposition="auto",
                         textinfo="percent",
-                        textfont=dict(family="JetBrains Mono, monospace", size=12, color="#09090B"),
+                        insidetextfont=dict(family="JetBrains Mono, monospace", size=12, color="#09090B"),
+                        outsidetextfont=dict(family="JetBrains Mono, monospace", size=12, color="#E4E4E7"),
                         hovertemplate="<b>%{label}</b>: %{value} (%{percent})<extra></extra>",
                     )
                 ]
             )
             apply_editorial_layout(pie, "Skills Composition", 390)
             pie.update_layout(xaxis=dict(visible=False), yaxis=dict(visible=False))
-            st.plotly_chart(pie, width="stretch")
+            st.plotly_chart(pie, width="stretch", config=PLOTLY_CONFIG)
         else:
             render_html(
                 """
@@ -161,27 +163,44 @@ def render_charts(result):
             )
 
     with col4:
-        gauge = go.Figure(
-            go.Indicator(
-                mode="gauge+number",
-                value=ats,
-                number={"suffix": "%", "font": {"family": "JetBrains Mono, monospace", "size": 42, "color": "#F4F4F5"}},
-                gauge={
-                    "axis": {"range": [0, 100], "tickcolor": "#52525B", "tickwidth": 1},
-                    "bar": {"color": "#D8B46C", "thickness": 0.28},
-                    "bgcolor": "rgba(255, 255, 255, 0.04)",
-                    "borderwidth": 0,
-                    "steps": [
-                        {"range": [0, 50], "color": "rgba(248, 113, 113, 0.16)"},
-                        {"range": [50, 75], "color": "rgba(216, 180, 108, 0.16)"},
-                        {"range": [75, 100], "color": "rgba(52, 211, 153, 0.18)"},
-                    ],
+        sim_ats = safe_int(st.session_state.get("simulated_ats_score", ats))
+        has_sim_lift = sim_ats > ats
+
+        indicator_kwargs = dict(
+            mode="gauge+number+delta" if has_sim_lift else "gauge+number",
+            value=sim_ats if has_sim_lift else ats,
+            number={"suffix": "%", "font": {"family": "JetBrains Mono, monospace", "size": 40, "color": "#F4F4F5"}},
+            gauge={
+                "axis": {"range": [0, 100], "tickcolor": "#52525B", "tickwidth": 1},
+                "bar": {"color": "#34D399" if has_sim_lift else "#D8B46C", "thickness": 0.28},
+                "bgcolor": "rgba(255, 255, 255, 0.04)",
+                "borderwidth": 0,
+                "steps": [
+                    {"range": [0, 50], "color": "rgba(248, 113, 113, 0.16)"},
+                    {"range": [50, 70], "color": "rgba(216, 180, 108, 0.16)"},
+                    {"range": [70, 85], "color": "rgba(96, 165, 250, 0.16)"},
+                    {"range": [85, 100], "color": "rgba(52, 211, 153, 0.18)"},
+                ],
+                "threshold": {
+                    "line": {"color": "#D8B46C", "width": 3},
+                    "thickness": 0.75,
+                    "value": ats,
                 },
-            )
+            },
         )
+        if has_sim_lift:
+            indicator_kwargs["delta"] = {
+                "reference": ats,
+                "increasing": {"color": "#34D399"},
+                "suffix": "% projected",
+                "font": {"family": "JetBrains Mono, monospace", "size": 14},
+            }
+
+        gauge = go.Figure(go.Indicator(**indicator_kwargs))
+        gauge_title = "ATS Projected Index (Simulator)" if has_sim_lift else "ATS Readiness Index"
         gauge.update_layout(
             title=dict(
-                text="<b>ATS Readiness Index</b>",
+                text=f"<b>{gauge_title}</b>",
                 font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
                 x=0.02,
                 xanchor="left",
@@ -191,6 +210,6 @@ def render_charts(result):
             height=390,
             margin=dict(l=36, r=36, t=64, b=32),
         )
-        st.plotly_chart(gauge, width="stretch")
+        st.plotly_chart(gauge, width="stretch", config=PLOTLY_CONFIG)
 
     st.divider()

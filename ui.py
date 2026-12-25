@@ -6,7 +6,8 @@ from utils import (
     escape_html,
     extract_resume_signals,
     clean_text,
-    safe_int,
+    compute_overall_score,
+    score_tier,
     MAX_RESUME_CHARS,
 )
 from components.icons import svg_icon
@@ -20,21 +21,13 @@ from demo_data import ROLE_PRESETS
 NAV_PAGES = [
     ("intake", "Document Intake"),
     ("dashboard", "Executive Dashboard"),
-    ("skills", "Skills Gap Lab"),
+    ("skills", "Skills & X-Ray Lab"),
     ("reviews", "Section Audit"),
     ("interview", "Interview Simulator"),
     ("deliverables", "Deliverables Studio"),
     ("copilot", "Resume Copilot"),
     ("history", "History Vault"),
 ]
-
-PRESET_SHORT_LABELS = {
-    "Embedded Systems Engineer": "Embedded",
-    "Full-Stack Software Engineer": "Full-Stack",
-    "AI / Machine Learning Engineer": "AI / ML",
-    "Product Manager": "Product",
-    "Data Analyst": "Data",
-}
 
 # ==========================================
 # Editorial Obsidian & Champagne Design System
@@ -146,11 +139,22 @@ header[data-testid="stHeader"] {
     100% { transform: translateX(260%) skewX(-22deg); }
 }
 
-/* Generous top clearance below Streamlit's fixed header so no eyebrow ever clips */
 .block-container {
     max-width: 1260px;
     padding-top: 3.8rem !important;
-    padding-bottom: 3.5rem !important;
+    padding-bottom: 4rem !important;
+}
+
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 3.1rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    .hero-stats-rail {
+        border-left: none !important;
+        padding-left: 0 !important;
+    }
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -183,22 +187,21 @@ section[data-testid="stSidebar"] {
 }
 
 section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.2rem !important;
-    padding-left: 0.95rem !important;
-    padding-right: 0.95rem !important;
+    padding-top: 1.15rem !important;
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
 }
 
 section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
-    gap: 0.35rem !important;
+    gap: 0.3rem !important;
 }
 
-/* Left-aligned, compact Sidebar Nav Buttons */
 section[data-testid="stSidebar"] .stButton > button {
     display: flex !important;
-    min-height: 35px !important;
-    padding: 5px 12px !important;
+    min-height: 34px !important;
+    padding: 4px 11px !important;
     border-radius: 8px !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
     font-weight: 500 !important;
     justify-content: flex-start !important;
     align-items: center !important;
@@ -243,17 +246,20 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"]::after {
     display: none !important;
 }
 
-/* Studio Cards */
+/* Studio Cards (Static vs Interactive Hover) */
 .studio-card {
     background: linear-gradient(180deg, rgba(22, 22, 27, 0.92) 0%, rgba(17, 17, 20, 0.96) 100%);
     border: 1px solid var(--border-subtle);
     border-radius: 16px;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.35);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
-    animation: subtleSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: subtleSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.studio-card:hover {
+.studio-card-hover {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.studio-card-hover:hover {
     transform: translateY(-2.5px);
     border-color: rgba(216, 180, 108, 0.32);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.48);
@@ -267,9 +273,52 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"]::after {
 .stagger-6 { animation-delay: 0.28s; }
 
 .score-bar-fill {
-    animation: fillBar 1.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: fillBar 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* ATS Keyword X-Ray Paper & Semantic Highlights */
+.xray-paper {
+    background: #0D0D11;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    padding: 22px 24px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    line-height: 1.85;
+    color: #D4D4D8;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.xray-skill {
+    background: rgba(52, 211, 153, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    color: #6EE7B7;
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-weight: 500;
+}
+
+.xray-metric {
+    background: rgba(216, 180, 108, 0.16);
+    border: 1px solid rgba(216, 180, 108, 0.40);
+    color: #F4DFB0;
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.xray-weak {
+    background: rgba(248, 113, 113, 0.14);
+    border-bottom: 2px wavy #F87171;
+    color: #FCA5A5;
+    padding: 1px 4px;
+    border-radius: 4px;
+}
+
+/* Readiness Checklist Rows */
 .check-row {
     display: flex;
     align-items: center;
@@ -296,7 +345,7 @@ section[data-testid="stSidebar"] .stButton > button[kind="primary"]::after {
     border-radius: 8px;
     font-size: 12.5px;
     font-weight: 500;
-    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    transition: transform 0.2s ease;
 }
 
 .skill-tag:hover {
@@ -321,12 +370,6 @@ div[data-testid="stMetric"] {
     border-radius: 14px !important;
     padding: 15px 17px !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-    transition: transform 0.25s ease, border-color 0.25s ease !important;
-}
-
-div[data-testid="stMetric"]:hover {
-    transform: translateY(-2px) !important;
-    border-color: var(--accent-border) !important;
 }
 
 div[data-testid="stMetricLabel"] p {
@@ -559,6 +602,29 @@ def _cached_extract(file_bytes, file_name):
     return clean_text(text), err
 
 
+def _compute_readiness_steps():
+    """
+    Calculate cross-workspace Application Readiness (0 to 5) purely from session state.
+    """
+    result = st.session_state.get("result")
+    if result is None:
+        return 0, 5
+
+    evals = st.session_state.get("interview_evals") or {}
+    practiced = sum(1 for v in evals.values() if isinstance(v, dict) and not v.get("_error"))
+
+    done = 1  # Audit completed
+    if bool(st.session_state.get("rewritten_resume")):
+        done += 1
+    if bool(st.session_state.get("cover_letter")):
+        done += 1
+    if bool(st.session_state.get("linkedin_summary")) or bool(st.session_state.get("career")):
+        done += 1
+    if practiced >= 1:
+        done += 1
+    return done, 5
+
+
 # ==========================================
 # Page Configuration
 # ==========================================
@@ -593,7 +659,6 @@ def render_sidebar(on_reset=None):
             """
         )
 
-        # Keep API key widget mounted whenever server key is missing OR user requested override on quota error
         if (not has_server_api_key()) or st.session_state.get("show_api_override"):
             with st.expander("API Configuration", expanded=(not bool(get_api_key()))):
                 st.text_input(
@@ -608,19 +673,11 @@ def render_sidebar(on_reset=None):
                 else:
                     st.caption("Enter a Gemini key above, or try Interactive Demo without a key.")
 
-        # Active Audit Live Mini-Card
+        # Active Audit Mini-Card + Cross-Workspace Readiness Rail
         result = st.session_state.get("result")
         if result is not None:
-            scores = [
-                safe_int(result.get("ats_score", 0)),
-                safe_int(result.get("resume_score", 0)),
-                safe_int(result.get("job_match", 0)),
-                safe_int(result.get("grammar_score", 0)),
-                safe_int(result.get("formatting_score", 0)),
-                safe_int(result.get("keyword_score", 0)),
-            ]
-            overall = round(sum(scores) / 6)
-            ring_color = "#34D399" if overall >= 80 else ("#D8B46C" if overall >= 60 else "#F87171")
+            overall = compute_overall_score(result)
+            ring_color, _ = score_tier(overall)
             role_label = escape_html(st.session_state.get("job_title") or "Active Audit")
             demo_tag = (
                 '<span class="mono-label" style="font-size:9px; color:#D8B46C; background:rgba(216,180,108,0.12); '
@@ -628,20 +685,32 @@ def render_sidebar(on_reset=None):
                 if st.session_state.get("is_demo") else ""
             )
 
+            ready_done, ready_total = _compute_readiness_steps()
+            ready_pct = round((ready_done / ready_total) * 100)
+
             render_html(
                 f"""
-                <div style="margin: 10px 0 4px 0; padding: 10px 11px; background: #131317; border: 1px solid rgba(216,180,108,0.25); border-radius: 10px; display: flex; align-items: center; gap: 10px;">
-                    <div class="css-score-ring" style="width: 36px; height: 36px; --ring-target: {overall}%; --ring-color: {ring_color};">
-                        <div style="width: 28px; height: 28px; border-radius: 50%; background: #131317; display: flex; align-items: center; justify-content: center;">
-                            <span class="mono-label" style="font-size: 10px; color: #F4F4F5; font-weight: 600;">{overall}</span>
+                <div style="margin: 10px 0 4px 0; padding: 10px 11px; background: #131317; border: 1px solid rgba(216,180,108,0.25); border-radius: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 9px;">
+                        <div class="css-score-ring" style="width: 36px; height: 36px; --ring-target: {overall}%; --ring-color: {ring_color};">
+                            <div style="width: 28px; height: 28px; border-radius: 50%; background: #131317; display: flex; align-items: center; justify-content: center;">
+                                <span class="mono-label" style="font-size: 10px; color: #F4F4F5; font-weight: 600;">{overall}</span>
+                            </div>
+                        </div>
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="mono-label" style="font-size: 9px; color: #71717A; text-transform: uppercase;">Active</span>
+                                {demo_tag}
+                            </div>
+                            <div title="{role_label}" style="font-size: 12px; font-weight: 600; color: #F4F4F5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">{role_label}</div>
                         </div>
                     </div>
-                    <div style="min-width: 0; flex: 1;">
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <span class="mono-label" style="font-size: 9px; color: #71717A; text-transform: uppercase;">Active</span>
-                            {demo_tag}
-                        </div>
-                        <div title="{role_label}" style="font-size: 12px; font-weight: 600; color: #F4F4F5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">{role_label}</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span class="mono-label" style="font-size: 9px; color: #71717A; text-transform: uppercase;">Kit Readiness</span>
+                        <span class="mono-label" style="font-size: 9.5px; color: #D8B46C;">{ready_done}/{ready_total}</span>
+                    </div>
+                    <div style="width: 100%; height: 3.5px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden;">
+                        <div style="width: {ready_pct}%; height: 100%; background: linear-gradient(90deg, #B8934A, #E5C585); border-radius: 99px;"></div>
                     </div>
                 </div>
                 """
@@ -649,18 +718,33 @@ def render_sidebar(on_reset=None):
 
         render_html(
             """
-            <div class="mono-label" style="font-size: 9.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.09em; margin: 16px 0 8px 4px;">
+            <div class="mono-label" style="font-size: 9.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.09em; margin: 14px 0 6px 4px;">
                 Workspace
             </div>
             """
+        )
+
+        # Dynamic live count hints on sidebar buttons
+        evals = st.session_state.get("interview_evals") or {}
+        practiced = sum(1 for v in evals.values() if isinstance(v, dict) and not v.get("_error"))
+        total_q = len((result or {}).get("interview_questions") or [])
+        deliv_count = sum(
+            1 for k in ("cover_letter", "rewritten_resume", "linkedin_summary", "career")
+            if bool(st.session_state.get(k))
         )
 
         active_page = st.session_state.get("active_page", "intake")
         for page_id, label in NAV_PAGES:
             is_active = (active_page == page_id)
             prefix = "▸ " if is_active else ""
+            suffix = ""
+            if page_id == "interview" and practiced > 0 and total_q > 0:
+                suffix = f"  ({practiced}/{total_q})"
+            elif page_id == "deliverables" and deliv_count > 0:
+                suffix = f"  ({deliv_count}/4)"
+
             if st.button(
-                f"{prefix}{label}",
+                f"{prefix}{label}{suffix}",
                 key=f"nav_btn_{page_id}",
                 type="primary" if is_active else "secondary",
                 width="stretch",
@@ -669,7 +753,7 @@ def render_sidebar(on_reset=None):
                 st.rerun()
 
         if result is not None and on_reset is not None:
-            render_html("<div style='height: 8px;'></div>")
+            render_html("<div style='height: 6px;'></div>")
             if st.button("New Audit", key="sidebar_reset_btn", width="stretch"):
                 on_reset()
                 st.rerun()
@@ -688,15 +772,15 @@ def render_header(on_load_demo=None):
             </h1>
 
             <p style="font-size: 15px; color: #A1A1AA; max-width: 650px; line-height: 1.65; margin: 0 0 18px 0;">
-                Upload or paste your CV to run a live structural pre-scan, benchmark ATS fit,
-                practice mock interviews with instant scoring, and generate tailored career assets.
+                Upload or paste your CV to run an instant structural pre-scan, inspect ATS keywords with X-Ray,
+                simulate score improvements, practice mock interviews, and export a complete Career Kit.
             </p>
         </div>
         """
     )
 
     if on_load_demo is not None:
-        c_demo, c_hist, _ = st.columns([1.2, 1.0, 2.4])
+        c_demo, c_hist, _ = st.columns([1.25, 1.0, 2.35])
         with c_demo:
             if st.button("Explore Interactive Demo  →", key="hero_demo_btn", width="stretch"):
                 on_load_demo()
@@ -718,7 +802,6 @@ def upload_section():
     left, right = st.columns([1.95, 1.05], gap="large")
 
     extracted_preview_text = ""
-    parse_error = ""
     uploaded_file = None
 
     with left:
@@ -736,7 +819,6 @@ def upload_section():
             """
         )
 
-        # Explicit source selector so a hidden uploaded file never overrides pasted text
         input_mode = st.radio(
             "Resume Input Method",
             ["Upload PDF / DOCX", "Paste Resume Text"],
@@ -775,23 +857,28 @@ def upload_section():
                 f"the first {MAX_RESUME_CHARS:,} characters will be analyzed."
             )
 
-        # Crisp Quick Role Presets (short labels so ZERO truncation at 1280px)
+        # Auto-wrapping zero-truncation Role Presets via st.pills
         render_html(
             """
-            <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin: 12px 0 6px 2px;">
+            <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin: 12px 0 4px 2px;">
                 Quick Role Presets
             </div>
             """
         )
-        preset_names = list(ROLE_PRESETS.keys())
-        preset_cols = st.columns([1.25, 1.25, 0.95, 1.05, 0.85])
-        for idx, role_name in enumerate(preset_names):
-            short_label = PRESET_SHORT_LABELS.get(role_name, role_name)
-            with preset_cols[idx]:
-                if st.button(short_label, key=f"preset_{idx}_{uploader_version}", width="stretch"):
-                    st.session_state[f"job_title_input_{uploader_version}"] = role_name
-                    st.session_state[f"job_desc_input_{uploader_version}"] = ROLE_PRESETS[role_name]
-                    st.rerun()
+        preset_options = list(ROLE_PRESETS.keys())
+        pill_key = f"role_preset_pill_{uploader_version}"
+        last_pill_key = f"last_role_preset_{uploader_version}"
+        chosen_preset = st.pills(
+            "Quick Role Presets",
+            preset_options,
+            label_visibility="collapsed",
+            key=pill_key,
+        )
+        if chosen_preset and chosen_preset != st.session_state.get(last_pill_key):
+            st.session_state[last_pill_key] = chosen_preset
+            st.session_state[f"job_title_input_{uploader_version}"] = chosen_preset
+            st.session_state[f"job_desc_input_{uploader_version}"] = ROLE_PRESETS[chosen_preset]
+            st.rerun()
 
         job_title = st.text_input(
             "Target Job Title",
