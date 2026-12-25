@@ -834,17 +834,4 @@ def upload_section():
 # ==========================================
 
 def render_footer():
-    st.divider()
-    render_html(
-        f"""
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 6px 2px 16px 2px;">
-            <div style="display: flex; align-items: center; gap: 9px;">
-                {svg_icon("logo", 15, "#D8B46C", 1.7)}
-                <span style="font-size: 13.5px; font-weight: 600; color: #F4F4F5; letter-spacing: -0.015em;">{APP_TITLE}</span>
-            </div>
-            <div style="font-size: 12px; color: #71717A;">
-                Executive Career &amp; ATS Intelligence
-            </div>
-        </div>
-        """
-    )
+    pass

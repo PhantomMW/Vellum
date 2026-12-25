@@ -563,9 +563,3 @@ if st.session_state.result is not None:
     if st.button("Start New Audit", width="stretch"):
         reset_analysis()
         st.rerun()
-
-# ==========================================
-# Footer
-# ==========================================
-
-render_footer()
