@@ -1,5 +1,6 @@
 import streamlit as st
 from utils import render_html, escape_html
+from components.icons import svg_icon
 
 from components.metrics import render_metrics
 from components.dashboard import render_dashboard
@@ -10,47 +11,80 @@ from components.charts import render_charts
 from components.decision import render_decision
 
 
+def _safe_int(val):
+    try:
+        return max(0, min(100, int(round(float(val)))))
+    except (TypeError, ValueError):
+        return 0
+
+
 def render_results(result, job_title):
-    ats = result.get("ats_score", 0)
-    resume = result.get("resume_score", 0)
-    decision = escape_html(result.get("hiring_decision") or "Unknown")
+    ats = _safe_int(result.get("ats_score", 0))
+    resume = _safe_int(result.get("resume_score", 0))
+    match = _safe_int(result.get("job_match", 0))
+    grammar = _safe_int(result.get("grammar_score", 0))
+    formatting = _safe_int(result.get("formatting_score", 0))
+    keywords = _safe_int(result.get("keyword_score", 0))
+    overall = round((ats + resume + match + grammar + formatting + keywords) / 6)
+
+    decision = escape_html(result.get("hiring_decision") or "Pending")
+    career_level = escape_html(result.get("career_level") or "Unspecified")
+    industry_fit = escape_html(result.get("industry_fit") or "General")
     safe_job_title = escape_html(job_title or "Target Position")
 
+    ring_color = "#34D399" if overall >= 80 else ("#D8B46C" if overall >= 60 else "#F87171")
+
     # ==================================================
-    # Dashboard Header & Executive Snapshot
+    # Executive Snapshot Hero Card
     # ==================================================
     render_html(
         f"""
-        <div class="luxury-card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.88)); border: 1px solid rgba(255, 255, 255, 0.08); border-top: 3px solid #6366F1; border-radius: 22px; padding: 26px 30px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4); margin-bottom: 25px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 18px;">
-                <div>
-                    <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #A5B4FC; text-transform: uppercase;">
-                        ⚡ Comprehensive Audit Complete
-                    </div>
-                    <h2 style="font-size: 28px; font-weight: 900; margin: 8px 0 2px 0;" class="gradient-title">Resume Intelligence Dashboard</h2>
-                    <div style="font-size: 13.5px; color: #94A3B8;">Benchmarked Target Role: <b style="color: #FFFFFF;">{safe_job_title}</b></div>
+        <div class="studio-card" style="padding: 28px 30px; margin-bottom: 26px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px;">
+            <div style="flex: 1; min-width: 280px;">
+                <div style="display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; background: rgba(216,180,108,0.10); border: 1px solid rgba(216,180,108,0.28); border-radius: 999px; margin-bottom: 12px;">
+                    {svg_icon("check_circle", 14, "#D8B46C")}
+                    <span class="mono-label" style="font-size: 10.5px; color: #E5C585; text-transform: uppercase; letter-spacing: 0.06em;">Audit Completed</span>
                 </div>
-                
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <div style="background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.32); padding: 8px 16px; border-radius: 14px; text-align: center;">
-                        <div style="font-size: 10px; font-weight: 700; color: #67E8F9; text-transform: uppercase;">ATS Score</div>
-                        <div style="font-size: 20px; font-weight: 900; color: #FFFFFF; font-family: 'Outfit';">{ats}%</div>
+
+                <h2 style="font-size: 28px; font-weight: 600; margin: 0 0 6px 0; color: #F4F4F5; letter-spacing: -0.03em;">
+                    {safe_job_title}
+                </h2>
+                <p style="font-size: 13.5px; color: #A1A1AA; margin: 0 0 18px 0; max-width: 600px; line-height: 1.6;">
+                    Multi-dimensional ATS calibration, technical skill gap diagnostics, and recruiter-grade section feedback.
+                </p>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; font-size: 12px; color: #D4D4D8;">
+                        {svg_icon("briefcase", 14, "#A1A1AA")} {career_level}
+                    </span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; font-size: 12px; color: #D4D4D8;">
+                        {svg_icon("building", 14, "#A1A1AA")} {industry_fit}
+                    </span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: rgba(216,180,108,0.10); border: 1px solid rgba(216,180,108,0.28); border-radius: 8px; font-size: 12px; color: #E5C585; font-weight: 500;">
+                        {svg_icon("award", 14, "#D8B46C")} {decision}
+                    </span>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 22px;">
+                <div class="css-score-ring" style="width: 108px; height: 108px; --ring-target: {overall}%; --ring-color: {ring_color};">
+                    <div style="width: 92px; height: 92px; border-radius: 50%; background: #131317; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <span class="mono-label" style="font-size: 26px; font-weight: 600; color: #F4F4F5; line-height: 1;">{overall}</span>
+                        <span class="mono-label" style="font-size: 9.5px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px;">Overall</span>
                     </div>
-                    <div style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.32); padding: 8px 16px; border-radius: 14px; text-align: center;">
-                        <div style="font-size: 10px; font-weight: 700; color: #A5B4FC; text-transform: uppercase;">Resume Score</div>
-                        <div style="font-size: 20px; font-weight: 900; color: #FFFFFF; font-family: 'Outfit';">{resume}%</div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px; border-left: 1px solid rgba(255,255,255,0.08); padding-left: 18px;">
+                    <div>
+                        <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">ATS Pass</div>
+                        <div class="mono-label" style="font-size: 18px; font-weight: 600; color: #F4F4F5;">{ats}%</div>
                     </div>
-                    <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.32); padding: 8px 16px; border-radius: 14px; text-align: center;">
-                        <div style="font-size: 10px; font-weight: 700; color: #34D399; text-transform: uppercase;">Status</div>
-                        <div style="font-size: 14px; font-weight: 800; color: #FFFFFF; margin-top: 4px;">{decision}</div>
+                    <div>
+                        <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.07em;">Job Match</div>
+                        <div class="mono-label" style="font-size: 18px; font-weight: 600; color: #D8B46C;">{match}%</div>
                     </div>
                 </div>
             </div>
-            
-            <p style="font-size: 14px; line-height: 1.6; color: #CBD5E1; margin: 0;">
-                Your resume has undergone a complete multi-vector evaluation against industry ATS filtering algorithms and job requirements. 
-                Explore each analytical module below to pinpoint exact optimization opportunities.
-            </p>
         </div>
         """
     )
@@ -58,7 +92,7 @@ def render_results(result, job_title):
     render_metrics(result)
     render_decision(result)
 
-    render_html("<div style='height: 16px;'></div>")
+    render_html("<div style='height: 14px;'></div>")
 
     render_dashboard(result)
     render_charts(result)

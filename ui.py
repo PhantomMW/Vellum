@@ -1,551 +1,584 @@
 import streamlit as st
 from config import APP_TITLE, APP_VERSION, get_api_key
 from utils import inject_css, render_html
+from components.icons import svg_icon
 
 # ==========================================
-# Ultra-Luxury Cyber-Glass CSS & Animations
+# Editorial Obsidian & Champagne Design System
 # ==========================================
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&display=swap');
+
+.ms-icon {
+    font-family: 'Material Symbols Outlined' !important;
+    font-weight: 300;
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+@property --ring-pct {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+}
+
+@keyframes ringSweep {
+    from { --ring-pct: 0%; }
+    to { --ring-pct: var(--ring-target, 0%); }
+}
+
+.css-score-ring {
+    --ring-pct: var(--ring-target, 0%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(var(--ring-color, #D8B46C) var(--ring-pct), rgba(255, 255, 255, 0.07) 0);
+    animation: ringSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    flex-shrink: 0;
+}
 
 :root {
-    --bg-dark: #080B14;
-    --card-bg: rgba(15, 23, 42, 0.72);
-    --card-border: rgba(255, 255, 255, 0.08);
-    --accent-indigo: #6366F1;
-    --accent-violet: #8B5CF6;
-    --accent-cyan: #06B6D4;
-    --accent-emerald: #10B981;
-    --accent-rose: #EC4899;
-    --accent-amber: #F59E0B;
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
+    --bg-canvas: #09090B;
+    --bg-surface: #111114;
+    --bg-elevated: #16161B;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --accent: #D8B46C;
+    --accent-soft: rgba(216, 180, 108, 0.14);
+    --accent-border: rgba(216, 180, 108, 0.35);
+    --text-primary: #F4F4F5;
+    --text-secondary: #A1A1AA;
+    --text-muted: #71717A;
+    --emerald: #34D399;
+    --cobalt: #60A5FA;
+    --coral: #F87171;
 }
 
+/* Base Typography */
 html, body, .stApp {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
     color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
 }
 
-/* App Ambient Animated Background */
+/* Architectural Matte Canvas with Subtle Dot Matrix & Warm Horizon */
 .stApp {
-    background-color: var(--bg-dark);
+    background-color: var(--bg-canvas);
     background-image:
-        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 90% 15%, rgba(139, 92, 246, 0.13) 0%, transparent 45%),
-        radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.09) 0%, transparent 50%),
-        radial-gradient(circle at 85% 75%, rgba(236, 72, 153, 0.09) 0%, transparent 40%);
+        radial-gradient(ellipse 75% 45% at 50% -15%, rgba(216, 180, 108, 0.10) 0%, transparent 65%),
+        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 100% 100%, 26px 26px;
     background-attachment: fixed;
-    background-size: cover;
 }
 
-/* Keyframe Animations */
-@keyframes textShimmer {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
+/* Hide cluttering Streamlit footer, Deploy button & decoration bar while preserving sidebar toggle */
+footer { visibility: hidden; height: 0; }
+div[data-testid="stDecoration"] { display: none; }
+div[data-testid="stAppDeployButton"] { display: none; }
+header[data-testid="stHeader"] {
+    background: rgba(9, 9, 11, 0.65) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
 
-@keyframes floatSlow {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
-}
-
-@keyframes pulseGlow {
-    0%, 100% {
-        box-shadow: 0 0 20px rgba(99, 102, 241, 0.35), 0 0 40px rgba(139, 92, 246, 0.2);
-    }
-    50% {
-        box-shadow: 0 0 35px rgba(99, 102, 241, 0.65), 0 0 60px rgba(139, 92, 246, 0.35);
-    }
-}
-
-@keyframes liveBeacon {
-    0% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-    70% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-    100% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-@keyframes amberBeacon {
-    0% { transform: scale(0.9); opacity: 0.75; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
-    70% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
-    100% { transform: scale(0.9); opacity: 0.75; box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-}
-
-@keyframes fadeInUp {
-    from {
+/* ==========================================
+   Motion & Keyframe Choreography
+========================================== */
+@keyframes revealBlurUp {
+    0% {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(16px);
+        filter: blur(6px);
     }
-    to {
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes subtleSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-/* Main Block Container */
-.block-container {
-    max-width: 1400px;
-    padding-top: 1.8rem;
-    padding-bottom: 3rem;
-    animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+@keyframes drawStroke {
+    from {
+        stroke-dashoffset: var(--ring-circumference, 226);
+    }
+    to {
+        stroke-dashoffset: var(--ring-offset, 0);
+    }
 }
 
-/* Sidebar: Ultra Sleek Frosted Glass */
+@keyframes fillBar {
+    from { width: 0%; }
+    to { width: var(--bar-target, 0%); }
+}
+
+@keyframes sheenSweep {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    100% { transform: translateX(260%) skewX(-22deg); }
+}
+
+@keyframes scanPulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+}
+
+@keyframes statusPulse {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+    70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+/* Container Layout */
+.block-container {
+    max-width: 1260px;
+    padding-top: 2.2rem;
+    padding-bottom: 4rem;
+}
+
+/* ==========================================
+   Editorial Typography Classes
+========================================== */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', -apple-system, sans-serif !important;
+    letter-spacing: -0.025em !important;
+    color: var(--text-primary);
+}
+
+.serif-accent {
+    font-family: 'Instrument Serif', Georgia, serif !important;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+    letter-spacing: 0.005em;
+}
+
+.mono-label {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.stMarkdown p, .stMarkdown li, label[data-testid="stWidgetLabel"] p {
+    color: #D4D4D8;
+}
+
+/* ==========================================
+   Sidebar: Architectural Minimalism
+========================================== */
 section[data-testid="stSidebar"] {
-    background: rgba(10, 14, 26, 0.94) !important;
-    backdrop-filter: blur(25px) !important;
-    -webkit-backdrop-filter: blur(25px) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: #0C0C0F !important;
+    border-right: 1px solid var(--border-subtle) !important;
 }
 
 section[data-testid="stSidebar"] .block-container {
     padding-top: 1.5rem;
-    padding-left: 1.2rem;
-    padding-right: 1.2rem;
+    padding-left: 1.15rem;
+    padding-right: 1.15rem;
 }
 
-/* Typography & Shimmer Headers */
-h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', sans-serif !important;
-    letter-spacing: -0.02em !important;
-    color: #FFFFFF;
-}
-
-.gradient-title {
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 800 !important;
-    background: linear-gradient(135deg, #FFFFFF 0%, #C7D2FE 30%, #818CF8 60%, #C084FC 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: textShimmer 6s linear infinite;
-    display: inline-block;
-}
-
-/* Scoped readable body text without overriding colored inline spans/badges */
-.stMarkdown p, .stMarkdown li, label[data-testid="stWidgetLabel"] p {
-    color: #CBD5E1;
-}
-
-/* Interactive Luxury Cards & Skill Chips */
-.luxury-card {
-    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, border-color 0.32s ease;
-}
-
-.luxury-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 24px rgba(99, 102, 241, 0.25) !important;
-    border-color: rgba(139, 92, 246, 0.45) !important;
-}
-
-.skill-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    margin: 4px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-}
-
-.skill-chip:hover {
-    transform: translateY(-2px) scale(1.03);
-    filter: brightness(1.15);
-    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.25);
-}
-
-.sidebar-feature-item {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 10px;
-    padding: 7px 12px;
-    margin-bottom: 6px;
-    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+.nav-item {
     display: flex;
     align-items: center;
     gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    color: #A1A1AA;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    position: relative;
 }
 
-.sidebar-feature-item:hover {
-    transform: translateX(4px);
-    border-color: rgba(99, 102, 241, 0.45);
-    background: rgba(99, 102, 241, 0.1);
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.07);
+    color: #F4F4F5;
+    transform: translateX(3px);
 }
 
-/* Metric Cards */
+/* ==========================================
+   Studio Cards & Surfaces
+========================================== */
+.studio-card {
+    background: linear-gradient(180deg, rgba(22, 22, 27, 0.92) 0%, rgba(17, 17, 20, 0.95) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.35);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+    animation: subtleSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.studio-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(216, 180, 108, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 44px rgba(0, 0, 0, 0.5);
+}
+
+.stagger-1 { animation-delay: 0.04s; }
+.stagger-2 { animation-delay: 0.10s; }
+.stagger-3 { animation-delay: 0.16s; }
+.stagger-4 { animation-delay: 0.22s; }
+.stagger-5 { animation-delay: 0.28s; }
+.stagger-6 { animation-delay: 0.34s; }
+
+/* Animated SVG Ring */
+.score-ring-arc {
+    animation: drawStroke 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.score-bar-fill {
+    animation: fillBar 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Hero Pillars Grid */
+.pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 960px) {
+    .pillar-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 540px) {
+    .pillar-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pillar-tile {
+    background: rgba(17, 17, 20, 0.85);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    animation: subtleSlideIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pillar-tile:hover {
+    border-color: var(--accent-border);
+    background: rgba(24, 24, 29, 0.95);
+    transform: translateY(-2px);
+}
+
+/* Pipeline Stage Row */
+.pipeline-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.015);
+    transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease;
+}
+
+.pipeline-step:hover {
+    border-color: rgba(216, 180, 108, 0.28);
+    background: rgba(216, 180, 108, 0.04);
+    transform: translateX(3px);
+}
+
+/* Skill Tags (Refined, High-Legibility Pills) */
+.skill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    margin: 3.5px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.skill-tag:hover {
+    transform: translateY(-1.5px);
+}
+
+/* ==========================================
+   Streamlit Native Widgets Refinements
+========================================== */
+div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #111114 !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+    transition: border-color 0.25s ease !important;
+}
+
+div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Metric Widgets */
 div[data-testid="stMetric"] {
-    background: linear-gradient(135deg, rgba(20, 27, 45, 0.78), rgba(15, 23, 42, 0.65)) !important;
-    backdrop-filter: blur(18px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-top: 2px solid rgba(99, 102, 241, 0.8) !important;
-    border-radius: 20px !important;
-    padding: 20px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    background: #111114 !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 14px !important;
+    padding: 16px 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+    transition: transform 0.25s ease, border-color 0.25s ease !important;
 }
 
 div[data-testid="stMetric"]:hover {
-    transform: translateY(-5px) scale(1.015) !important;
-    border-color: rgba(139, 92, 246, 0.6) !important;
-    border-top-color: #06B6D4 !important;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 25px rgba(99, 102, 241, 0.25) !important;
+    transform: translateY(-2px) !important;
+    border-color: var(--accent-border) !important;
 }
 
 div[data-testid="stMetricLabel"] p {
-    color: #94A3B8 !important;
-    font-size: 0.9rem !important;
+    color: #71717A !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px !important;
     font-weight: 600 !important;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
 
 div[data-testid="stMetricValue"] div {
-    color: #FFFFFF !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 800 !important;
-    font-size: 2.1rem !important;
+    color: #F4F4F5 !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-weight: 600 !important;
+    font-size: 1.75rem !important;
 }
 
-/* Luxury Glass Containers */
-div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: linear-gradient(135deg, rgba(17, 24, 39, 0.72), rgba(15, 23, 42, 0.55)) !important;
-    backdrop-filter: blur(20px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 22px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
-    transition: all 0.3s ease !important;
-}
-
-div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: rgba(99, 102, 241, 0.35) !important;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(99, 102, 241, 0.15) !important;
-}
-
-/* Buttons */
+/* Secondary Buttons: Crisp Architectural Dark */
 .stButton > button {
     width: 100%;
-    min-height: 50px;
-    border-radius: 14px !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 700 !important;
-    font-size: 16px !important;
-    letter-spacing: 0.02em !important;
+    min-height: 46px;
+    border-radius: 10px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    letter-spacing: -0.01em !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    background: linear-gradient(135deg, #1E293B, #0F172A) !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    cursor: pointer !important;
+    background: #18181D !important;
+    color: #F4F4F5 !important;
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    position: relative;
+    overflow: hidden;
 }
 
 .stButton > button:hover {
-    transform: translateY(-3px) scale(1.01) !important;
-    border-color: rgba(139, 92, 246, 0.6) !important;
-    background: linear-gradient(135deg, #334155, #1E293B) !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4), 0 0 20px rgba(139, 92, 246, 0.3) !important;
+    border-color: rgba(216, 180, 108, 0.45) !important;
+    background: #1F1F26 !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4) !important;
 }
 
 .stButton > button:active {
-    transform: scale(0.98) !important;
+    transform: scale(0.99) !important;
 }
 
+/* Primary CTA Button: Crisp High-Contrast Ivory/Champagne with Metallic Sheen */
 .stButton > button[kind="primary"] {
-    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #DB2777 100%) !important;
-    background-size: 200% 200% !important;
-    border: none !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 6px 22px rgba(99, 102, 241, 0.45) !important;
-    animation: textShimmer 4s ease infinite, pulseGlow 4s ease-in-out infinite !important;
+    background: linear-gradient(180deg, #F4EFE6 0%, #E3D3B4 100%) !important;
+    color: #09090B !important;
+    font-weight: 600 !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(216, 180, 108, 0.18) !important;
+}
+
+.stButton > button[kind="primary"] p {
+    color: #09090B !important;
+    font-weight: 600 !important;
+}
+
+.stButton > button[kind="primary"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: translateX(-140%) skewX(-22deg);
+    pointer-events: none;
 }
 
 .stButton > button[kind="primary"]:hover {
-    transform: translateY(-3px) scale(1.02) !important;
-    box-shadow: 0 12px 32px rgba(99, 102, 241, 0.65), 0 0 30px rgba(219, 39, 119, 0.4) !important;
+    background: linear-gradient(180deg, #FAF7F0 0%, #ECDDBE 100%) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(216, 180, 108, 0.28) !important;
 }
 
-/* Download Buttons */
+.stButton > button[kind="primary"]:hover::after {
+    animation: sheenSweep 0.75s ease forwards;
+}
+
+/* Download Buttons: Refined Matte Surface with Champagne Edge */
 .stDownloadButton > button {
     width: 100%;
-    min-height: 50px;
-    border-radius: 14px !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 700 !important;
-    font-size: 15px !important;
-    background: linear-gradient(135deg, #059669 0%, #0D9488 100%) !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35) !important;
-    transition: all 0.3s ease !important;
+    min-height: 46px;
+    border-radius: 10px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    background: #16161B !important;
+    color: #F4F4F5 !important;
+    border: 1px solid var(--accent-border) !important;
+    transition: all 0.22s ease !important;
 }
 
 .stDownloadButton > button:hover {
-    transform: translateY(-3px) scale(1.01) !important;
-    box-shadow: 0 10px 28px rgba(5, 150, 105, 0.55), 0 0 20px rgba(13, 148, 136, 0.35) !important;
+    background: rgba(216, 180, 108, 0.12) !important;
+    border-color: var(--accent) !important;
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Inputs, Textarea & File Uploader */
-div[data-baseweb="input"], div[data-baseweb="base-input"] {
-    background-color: rgba(15, 23, 42, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 14px !important;
-    color: #FFFFFF !important;
-    transition: all 0.25s ease !important;
+div[data-baseweb="input"], div[data-baseweb="base-input"], div[data-baseweb="textarea"] {
+    background-color: #131317 !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    border-radius: 10px !important;
+    color: #F4F4F5 !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
-div[data-baseweb="input"]:focus-within, div[data-baseweb="base-input"]:focus-within {
-    border-color: #6366F1 !important;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3), 0 0 20px rgba(99, 102, 241, 0.2) !important;
+div[data-baseweb="input"]:focus-within,
+div[data-baseweb="base-input"]:focus-within,
+div[data-baseweb="textarea"]:focus-within {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(216, 180, 108, 0.14) !important;
 }
 
 input, textarea {
-    color: #FFFFFF !important;
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-}
-
-div[data-baseweb="textarea"] {
-    background-color: rgba(15, 23, 42, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 14px !important;
-    transition: all 0.25s ease !important;
-}
-
-div[data-baseweb="textarea"]:focus-within {
-    border-color: #8B5CF6 !important;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3), 0 0 20px rgba(139, 92, 246, 0.2) !important;
+    color: #F4F4F5 !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
 }
 
 div[data-testid="stFileUploader"] {
-    background: rgba(15, 23, 42, 0.6) !important;
-    border: 2px dashed rgba(99, 102, 241, 0.45) !important;
-    border-radius: 18px !important;
-    padding: 18px !important;
-    transition: all 0.3s ease !important;
+    background: #111115 !important;
+    border: 1px dashed rgba(255, 255, 255, 0.18) !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    transition: border-color 0.25s ease, background 0.25s ease !important;
 }
 
 div[data-testid="stFileUploader"]:hover {
-    border-color: #06B6D4 !important;
-    box-shadow: 0 0 25px rgba(6, 182, 212, 0.25) !important;
-    background: rgba(15, 23, 42, 0.88) !important;
+    border-color: var(--accent) !important;
+    background: #15151A !important;
 }
 
 div[data-testid="stFileUploaderDropzone"] {
     background: transparent !important;
 }
 
-/* Styled Tabs */
+/* Editorial Tabs */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 8px !important;
-    background: rgba(15, 23, 42, 0.78) !important;
-    padding: 8px !important;
-    border-radius: 16px !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    gap: 4px !important;
+    background: #111114 !important;
+    padding: 5px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-subtle) !important;
     margin-bottom: 20px !important;
     flex-wrap: wrap !important;
 }
 
 .stTabs [data-baseweb="tab"] {
-    height: 44px !important;
-    border-radius: 12px !important;
-    color: #94A3B8 !important;
-    font-family: 'Outfit', sans-serif !important;
-    font-weight: 600 !important;
-    font-size: 14px !important;
-    transition: all 0.25s ease !important;
-    border: none !important;
-    padding: 0 16px !important;
+    height: 38px !important;
+    border-radius: 8px !important;
+    color: #A1A1AA !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 13px !important;
+    transition: color 0.2s ease, background 0.2s ease !important;
+    border: 1px solid transparent !important;
+    padding: 0 14px !important;
 }
 
 .stTabs [data-baseweb="tab"]:hover {
-    color: #FFFFFF !important;
-    background: rgba(255, 255, 255, 0.05) !important;
+    color: #F4F4F5 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
 }
 
 .stTabs [aria-selected="true"] {
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(139, 92, 246, 0.32)) !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(99, 102, 241, 0.55) !important;
-    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3) !important;
+    background: #1E1E24 !important;
+    color: #F4F4F5 !important;
+    border: 1px solid rgba(216, 180, 108, 0.35) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    display: none !important;
 }
 
 /* Progress Bar */
 .stProgress > div > div {
     border-radius: 999px !important;
-    background: linear-gradient(90deg, #6366F1, #8B5CF6, #EC4899, #06B6D4) !important;
-    background-size: 200% 200% !important;
-    animation: textShimmer 3s linear infinite !important;
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.5) !important;
+    background: linear-gradient(90deg, #B8934A, #E5C585) !important;
 }
 
-/* Expanders */
+/* Accordions / Expanders */
 details {
-    background: rgba(15, 23, 42, 0.65) !important;
-    border-radius: 16px !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    padding: 6px 14px !important;
-    margin-bottom: 12px !important;
-    transition: all 0.3s ease !important;
+    background: #111114 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-subtle) !important;
+    padding: 4px 12px !important;
+    margin-bottom: 10px !important;
+    transition: border-color 0.22s ease !important;
 }
 
 details:hover {
-    border-color: rgba(99, 102, 241, 0.4) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
 }
 
 summary {
-    font-weight: 600 !important;
-    color: #F1F5F9 !important;
-    cursor: pointer !important;
+    font-weight: 500 !important;
+    color: #F4F4F5 !important;
+    font-size: 14px !important;
 }
 
 /* Alerts & Dividers */
 div[data-testid="stAlert"] {
-    border-radius: 16px !important;
-    backdrop-filter: blur(15px) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
-    animation: fadeInUp 0.4s ease !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-subtle) !important;
+    animation: subtleSlideIn 0.35s ease !important;
 }
 
 hr {
     border: none !important;
     height: 1px !important;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), rgba(99, 102, 241, 0.4), rgba(255, 255, 255, 0.15), transparent) !important;
-    margin-top: 1.8rem !important;
-    margin-bottom: 1.8rem !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+    margin-top: 2rem !important;
+    margin-bottom: 2rem !important;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #080B14;
-}
-
-::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #4F46E5, #8B5CF6);
-    border-radius: 20px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #6366F1, #EC4899);
-}
-
-/* Custom HTML Micro-Components */
-.hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    background: rgba(99, 102, 241, 0.12);
-    border: 1px solid rgba(99, 102, 241, 0.35);
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #C7D2FE;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
-}
-
-.beacon-dot {
-    width: 8px;
-    height: 8px;
-    background-color: #10B981;
-    border-radius: 50%;
-    display: inline-block;
-    animation: liveBeacon 2s infinite ease-in-out;
-}
-
-.beacon-dot-amber {
-    width: 8px;
-    height: 8px;
-    background-color: #F59E0B;
-    border-radius: 50%;
-    display: inline-block;
-    animation: amberBeacon 2s infinite ease-in-out;
-}
-
-.feature-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(30, 41, 59, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 8px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #E2E8F0;
-    transition: all 0.3s ease;
-}
-
-.feature-pill:hover {
-    transform: translateY(-2px);
-    border-color: rgba(99, 102, 241, 0.55);
-    background: rgba(49, 46, 129, 0.35);
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
-}
-
-.dev-card {
-    background: linear-gradient(135deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.92));
-    border: 1px solid rgba(99, 102, 241, 0.28);
-    border-radius: 18px;
-    padding: 16px;
-    text-align: center;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.32);
-    transition: all 0.3s ease;
-}
-
-.dev-card:hover {
-    border-color: rgba(139, 92, 246, 0.55);
-    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.28);
-    transform: translateY(-3px);
-}
-
-.dev-avatar {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    margin: 0 auto 10px;
-    background: linear-gradient(135deg, #6366F1, #EC4899);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-    font-weight: 800;
-    color: #FFFFFF;
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
-}
-
-.social-pill {
-    display: inline-block;
-    padding: 4px 12px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #94A3B8;
-    text-decoration: none;
-    margin: 2px;
-    transition: all 0.2s ease;
-}
-
-.social-pill:hover {
-    color: #FFFFFF;
-    background: rgba(99, 102, 241, 0.3);
-    border-color: #6366F1;
-}
+/* Minimal Scrollbar */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #09090B; }
+::-webkit-scrollbar-thumb { background: #27272A; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
 </style>
 """
 
@@ -556,152 +589,167 @@ hr {
 
 def configure_page():
     st.set_page_config(
-        page_title=f"{APP_TITLE} • Elite AI Career Suite",
-        page_icon="🚀",
+        page_title=f"{APP_TITLE} — Career & ATS Intelligence",
+        page_icon="◆",
         layout="wide",
         initial_sidebar_state="expanded"
     )
-
     inject_css(CUSTOM_CSS)
 
 
 # ==========================================
-# Sidebar: Luxury Glass Design
+# Sidebar: Clean Architectural Navigation
 # ==========================================
 
 def render_sidebar():
     with st.sidebar:
         render_html(
             f"""
-            <div style="text-align: center; padding: 10px 0 15px 0;">
-                <div style="display: inline-block; animation: floatSlow 4s ease-in-out infinite;">
-                    <img src="https://img.icons8.com/fluency/96/resume.png" width="75" alt="ResumeAI Pro Logo" style="filter: drop-shadow(0 0 18px rgba(99, 102, 241, 0.45));" />
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 16px 2px; border-bottom: 1px solid rgba(255,255,255,0.07);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(180deg, #1E1E24 0%, #141418 100%); border: 1px solid rgba(216,180,108,0.38); display: flex; align-items: center; justify-content: center;">
+                        {svg_icon("logo", 16, "#D8B46C", 1.8)}
+                    </div>
+                    <div>
+                        <div style="font-size: 15px; font-weight: 600; color: #F4F4F5; letter-spacing: -0.02em; line-height: 1.1;">ResumeAI</div>
+                        <div style="font-size: 10.5px; color: #71717A; font-family: 'JetBrains Mono', monospace;">PRO SUITE</div>
+                    </div>
                 </div>
-                <h2 style="margin: 8px 0 4px 0; font-size: 26px; font-weight: 800;" class="gradient-title">ResumeAI Pro</h2>
-                <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 999px; font-size: 11px; color: #C7D2FE; font-weight: 700;">
-                    <span class="beacon-dot"></span> v{APP_VERSION} • ELITE EDITION
-                </div>
+                <span class="mono-label" style="font-size: 10.5px; color: #A1A1AA; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 2px 7px; border-radius: 6px;">v{APP_VERSION}</span>
             </div>
             """
         )
 
-        st.divider()
-
-        # Live Engine Status Box (honestly reflects API key availability)
+        # Engine Status Bar
         has_key = bool(get_api_key())
-        status_label = "ONLINE" if has_key else "KEY NEEDED"
-        status_color = "#10B981" if has_key else "#F59E0B"
-        dot_class = "beacon-dot" if has_key else "beacon-dot-amber"
+        dot_color = "#34D399" if has_key else "#D8B46C"
+        status_text = "Connected" if has_key else "Key required"
+        dot_anim = "animation: statusPulse 2.4s infinite;" if has_key else ""
 
         render_html(
             f"""
-            <div style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 11.5px; color: #94A3B8; font-weight: 700; letter-spacing: 0.04em;">AI CORE</span>
-                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: {status_color}; font-weight: 800;">
-                        <span class="{dot_class}"></span>{status_label}
+            <div style="margin: 14px 0 10px 0; padding: 11px 12px; background: #121216; border: 1px solid rgba(255,255,255,0.07); border-radius: 10px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+                    <span class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em;">Engine</span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: {dot_color}; font-weight: 500;">
+                        <span style="width: 6px; height: 6px; border-radius: 50%; background: {dot_color}; {dot_anim}"></span>
+                        {status_text}
                     </span>
                 </div>
-                <div style="font-size: 14px; font-weight: 700; color: #FFFFFF;">⚡ Google Gemini 2.5 Flash</div>
-                <div style="font-size: 11px; color: #64748B; margin-top: 3px;">High-Speed Multimodal Pipeline</div>
+                <div style="font-size: 13px; font-weight: 500; color: #E4E4E7;">Gemini 2.5 Flash</div>
             </div>
             """
         )
 
-        # Optional API Key Override (auto-expanded only when no key is configured)
-        with st.expander("🔑 API Configuration", expanded=(not has_key)):
+        with st.expander("API Configuration", expanded=(not has_key)):
             st.text_input(
-                "Gemini API Key (Optional Override)",
+                "Gemini API Key",
                 type="password",
                 key="custom_gemini_api_key",
                 placeholder="AIzaSy...",
-                help="Optional: Enter your own Gemini API key if not set in .env or Streamlit Secrets."
+                help="Optional override if GEMINI_API_KEY is not configured in environment or secrets."
             )
             if has_key:
-                st.caption("✅ API key detected and ready.")
+                st.caption("API key active for this session.")
             else:
-                st.caption("⚠️ Add your Gemini API key above or in `.env` / `.streamlit/secrets.toml`.")
+                st.caption("Enter a Gemini API key above or set GEMINI_API_KEY in .env / Streamlit Secrets.")
 
-        st.markdown("### ⚡ Core Capabilities")
-
-        features = [
-            ("📄", "Resume Deep Analyzer", "Complete structural audit"),
-            ("🎯", "ATS 2.0 Benchmarker", "Applicant tracking pass rate"),
-            ("📊", "Multi-Index Scoring", "6-Dimensional scoring"),
-            ("🧠", "Skill Gap Matrix", "Hard & soft missing skills"),
-            ("💌", "AI Cover Letter", "Tailored to job description"),
-            ("✨", "ATS Resume Rewriter", "Action-driven bullet points"),
-            ("💼", "Career Trajectory Advisor", "Personalized progression plan"),
-            ("🤖", "Resume Chat Copilot", "Interactive Q&A assistant"),
-            ("📑", "Executive PDF Export", "One-click report generation"),
-            ("📂", "Analysis Vault", "Historical audit records"),
-        ]
-
-        items_html = "".join(
-            f"""
-            <div class="sidebar-feature-item">
-                <span style="font-size: 16px;">{icon}</span>
-                <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 12.5px; font-weight: 600; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{title}</div>
-                    <div style="font-size: 10px; color: #64748B;">{desc}</div>
-                </div>
-            </div>
-            """
-            for icon, title, desc in features
-        )
-        render_html(f"<div>{items_html}</div>")
-
-        st.divider()
-
-        # Developer Profile Card
         render_html(
             """
-            <div class="dev-card">
-                <div class="dev-avatar">MW</div>
-                <div style="font-size: 15px; font-weight: 800; color: #FFFFFF; font-family: 'Outfit', sans-serif;">Mohammed Wael</div>
-                <div style="font-size: 11.5px; color: #818CF8; font-weight: 600; margin-bottom: 10px;">AI Developer | Mechatronics Engineer</div>
-                <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 4px;">
-                    <a href="https://github.com/PhantomMW" target="_blank" class="social-pill">GitHub: PhantomMW</a>
-                    <span class="social-pill">Gemini AI</span>
-                    <span class="social-pill">Full Stack</span>
-                </div>
+            <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.09em; margin: 18px 0 8px 4px;">
+                Capabilities
             </div>
-            <div style="text-align: center; margin-top: 15px; font-size: 11px; color: #64748B;">
-                © ResumeAI Pro • Engineered for Excellence
+            """
+        )
+
+        modules = [
+            ("target", "ATS Compatibility Audit"),
+            ("chart", "Six-Dimension Scoring"),
+            ("layers", "Skill Gap Benchmarking"),
+            ("mail", "Tailored Cover Letter"),
+            ("pen", "Executive Resume Rewrite"),
+            ("compass", "Career Trajectory Plan"),
+            ("message", "Resume Copilot Q&A"),
+            ("download", "PDF Dossier Export"),
+            ("history", "Audit History Vault"),
+        ]
+
+        nav_html = "".join(
+            f'<div class="nav-item">{svg_icon(ic, 14, "#A1A1AA", 1.6)}<span>{label}</span></div>'
+            for ic, label in modules
+        )
+        render_html(f"<div>{nav_html}</div>")
+
+        render_html(
+            f"""
+            <div style="margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.07);">
+                <div class="mono-label" style="font-size: 10px; color: #71717A; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Crafted By</div>
+                <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">Mohammed Wael</div>
+                <div style="font-size: 12px; color: #71717A; margin-top: 2px;">AI &amp; Mechatronics Engineering</div>
+                <a href="https://github.com/PhantomMW/ResumeAI-Pro" target="_blank" style="display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; color: #D8B46C; text-decoration: none; font-weight: 500;">
+                    <span>github.com/PhantomMW</span>
+                    {svg_icon("arrow_up_right", 13, "#D8B46C", 1.8)}
+                </a>
             </div>
             """
         )
 
 
 # ==========================================
-# Hero Header
+# Hero Header: Editorial Swiss Precision
 # ==========================================
 
 def render_header():
     render_html(
-        """
-        <div style="text-align: center; padding: 24px 10px 8px 10px;">
-            <div class="hero-badge">
-                <span class="beacon-dot"></span>
-                <span>Next-Gen AI Career Acceleration Platform</span>
+        f"""
+        <div style="padding: 18px 0 8px 0; animation: revealBlurUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;">
+            <div style="display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; background: rgba(216, 180, 108, 0.08); border: 1px solid rgba(216, 180, 108, 0.25); border-radius: 999px; margin-bottom: 18px;">
+                <span style="width: 5px; height: 5px; border-radius: 50%; background: #D8B46C;"></span>
+                <span class="mono-label" style="font-size: 11px; color: #E5C585; letter-spacing: 0.06em; text-transform: uppercase;">ATS &amp; Career Intelligence</span>
             </div>
-            
-            <h1 style="font-size: 3.4rem; font-weight: 900; margin-top: 14px; margin-bottom: 10px; line-height: 1.15;" class="gradient-title">
-                ResumeAI Pro
+
+            <h1 style="font-size: clamp(2.3rem, 4.2vw, 3.55rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 16px 0; color: #F4F4F5; max-width: 820px;">
+                Sharpen your resume to <span class="serif-accent" style="font-size: 1.12em;">executive precision.</span>
             </h1>
-            
-            <p style="font-size: 1.12rem; color: #94A3B8; max-width: 820px; margin: 0 auto 24px auto; line-height: 1.65;">
-                Transform your resume into a high-impact, interview-winning masterpiece. 
-                Powered by <b style="color: #818CF8;">Google Gemini AI</b> with advanced ATS benchmarking, 
-                deep skill gap detection, automated executive rewriting, and career roadmapping.
+
+            <p style="font-size: 15.5px; color: #A1A1AA; max-width: 660px; line-height: 1.65; margin: 0 0 28px 0; font-weight: 400;">
+                Benchmark your CV against real hiring criteria, surface missing technical qualifications,
+                rewrite weak impact statements, and export structured dossiers in seconds.
             </p>
-            
-            <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
-                <div class="feature-pill">🎯 <b style="color:#FFFFFF;">6-Vector</b> ATS Precision</div>
-                <div class="feature-pill">🧠 <b style="color:#FFFFFF;">Deep Gap</b> Skill Analysis</div>
-                <div class="feature-pill">⚡ <b style="color:#FFFFFF;">Gemini 2.5</b> AI Engine</div>
-                <div class="feature-pill">📑 <b style="color:#FFFFFF;">Executive</b> PDF Exports</div>
-                <div class="feature-pill">💼 <b style="color:#FFFFFF;">Custom</b> Cover Letters</div>
+
+            <div class="pillar-grid">
+                <div class="pillar-tile stagger-1">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span class="mono-label" style="font-size: 11px; color: #71717A;">01</span>
+                        {svg_icon("target", 15, "#D8B46C", 1.6)}
+                    </div>
+                    <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">ATS Calibration</div>
+                    <div style="font-size: 12px; color: #71717A; margin-top: 3px;">6-vector structural &amp; keyword audit</div>
+                </div>
+                <div class="pillar-tile stagger-2">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span class="mono-label" style="font-size: 11px; color: #71717A;">02</span>
+                        {svg_icon("layers", 15, "#D8B46C", 1.6)}
+                    </div>
+                    <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">Skill Gap Matrix</div>
+                    <div style="font-size: 12px; color: #71717A; margin-top: 3px;">Matched vs. missing role requirements</div>
+                </div>
+                <div class="pillar-tile stagger-3">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span class="mono-label" style="font-size: 11px; color: #71717A;">03</span>
+                        {svg_icon("pen", 15, "#D8B46C", 1.6)}
+                    </div>
+                    <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">Executive Rewrite</div>
+                    <div style="font-size: 12px; color: #71717A; margin-top: 3px;">Tailored CV, cover letter &amp; LinkedIn</div>
+                </div>
+                <div class="pillar-tile stagger-4">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span class="mono-label" style="font-size: 11px; color: #71717A;">04</span>
+                        {svg_icon("download", 15, "#D8B46C", 1.6)}
+                    </div>
+                    <div style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">Print-Ready PDFs</div>
+                    <div style="font-size: 12px; color: #71717A; margin-top: 3px;">Clean in-memory report exports</div>
+                </div>
             </div>
         </div>
         """
@@ -711,142 +759,129 @@ def render_header():
 
 
 # ==========================================
-# Upload Section: Futuristic Glass Dropzone
+# Upload Workspace
 # ==========================================
 
 def upload_section():
     uploader_version = st.session_state.get("uploader_version", 0)
-    left, right = st.columns([2.2, 1], gap="large")
+    left, right = st.columns([2.05, 1], gap="large")
 
     with left:
         render_html(
-            """
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
-                <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(99, 102, 241, 0.4); display: flex; align-items: center; justify-content: center; font-size: 19px;">
-                    📄
+            f"""
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+                <div style="width: 34px; height: 34px; border-radius: 9px; background: #16161B; border: 1px solid rgba(255,255,255,0.09); display: flex; align-items: center; justify-content: center;">
+                    {svg_icon("upload", 16, "#D8B46C", 1.7)}
                 </div>
                 <div>
-                    <h2 style="font-size: 22px; margin: 0; font-weight: 700; color: #FFFFFF;">Upload & Target Role</h2>
-                    <p style="margin: 2px 0 0 0; font-size: 12.5px; color: #94A3B8;">Provide your document and desired job specifications for precision auditing</p>
+                    <h2 style="font-size: 18px; margin: 0; font-weight: 600; color: #F4F4F5;">Document Intake</h2>
+                    <div style="font-size: 12.5px; color: #71717A;">Upload your PDF or Word resume and define the target position</div>
                 </div>
             </div>
             """
         )
 
         uploaded_file = st.file_uploader(
-            "Upload your Resume (PDF or DOCX)",
+            "Resume Document (PDF or DOCX)",
             type=["pdf", "docx"],
             key=f"resume_uploader_{uploader_version}",
-            help="Upload your existing resume (PDF or Word) to unlock deep AI analysis and ATS benchmarking."
+            help="Supports standard PDF documents and Word (.docx) files including table layouts."
         )
 
         job_title = st.text_input(
-            "💼 Target Job Title",
-            placeholder="e.g. Senior Software Engineer / Embedded Systems Engineer",
+            "Target Job Title",
+            placeholder="e.g. Embedded Systems Engineer, Senior Backend Engineer",
             key=f"job_title_input_{uploader_version}",
-            help="A precise job title yields significantly sharper ATS keyword matching."
         )
 
         job_description = st.text_area(
-            "📋 Target Job Description (Recommended for precision matching)",
-            height=200,
+            "Job Description (Optional — improves keyword accuracy)",
+            height=195,
             key=f"job_desc_input_{uploader_version}",
-            placeholder="Paste the full job posting requirements, responsibilities, and qualifications here..."
+            placeholder="Paste the role responsibilities, required stack, and qualifications..."
         )
 
-        render_html("<div style='height: 10px;'></div>")
+        render_html("<div style='height: 6px;'></div>")
 
         analyze = st.button(
-            "🚀 Launch AI Resume Analysis",
+            "Run Resume Audit  →",
             type="primary",
             width="stretch"
         )
 
     with right:
-        has_key = bool(get_api_key())
-        ready_text = "READY" if has_key else "NEEDS KEY"
-        ready_bg = "rgba(16, 185, 129, 0.15)" if has_key else "rgba(245, 158, 11, 0.15)"
-        ready_border = "rgba(16, 185, 129, 0.35)" if has_key else "rgba(245, 158, 11, 0.35)"
-        ready_color = "#34D399" if has_key else "#FBBF24"
-
         render_html(
             f"""
-            <div class="luxury-card" style="background: linear-gradient(135deg, rgba(20, 27, 45, 0.85), rgba(15, 23, 42, 0.7)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.35);">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                    <div style="font-size: 16px; font-weight: 800; color: #FFFFFF; font-family: 'Outfit', sans-serif;">Analysis Engine Output</div>
-                    <span style="padding: 3px 10px; background: {ready_bg}; border: 1px solid {ready_border}; border-radius: 999px; font-size: 10px; font-weight: 800; color: {ready_color};">{ready_text}</span>
+            <div class="studio-card" style="padding: 22px 20px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.07);">
+                    <div style="font-size: 14px; font-weight: 600; color: #F4F4F5;">Evaluation Pipeline</div>
+                    <span class="mono-label" style="font-size: 10.5px; color: #D8B46C; white-space: nowrap;">4 STAGES</span>
                 </div>
-                
-                <div style="display: flex; flex-direction: column; gap: 9px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #6366F1;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">ATS Compatibility Score</span>
-                        <span style="font-size: 12px; color: #818CF8; font-weight: 700;">Instant</span>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="pipeline-step">
+                        <span class="mono-label" style="font-size: 11px; color: #D8B46C; padding-top: 2px;">01</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 600; color: #F4F4F5;">Structural Extraction</div>
+                            <div style="font-size: 12px; color: #71717A; margin-top: 2px;">Parses paragraphs, multi-column tables, and hierarchy.</div>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #06B6D4;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">Missing Keywords Matrix</span>
-                        <span style="font-size: 12px; color: #22D3EE; font-weight: 700;">Deep Gap</span>
+
+                    <div class="pipeline-step">
+                        <span class="mono-label" style="font-size: 11px; color: #D8B46C; padding-top: 2px;">02</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 600; color: #F4F4F5;">ATS &amp; Quality Scoring</div>
+                            <div style="font-size: 12px; color: #71717A; margin-top: 2px;">Benchmarks grammar, formatting, keywords, and job fit.</div>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #8B5CF6;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">AI Executive Review</span>
-                        <span style="font-size: 12px; color: #C084FC; font-weight: 700;">6-Point Audit</span>
+
+                    <div class="pipeline-step">
+                        <span class="mono-label" style="font-size: 11px; color: #D8B46C; padding-top: 2px;">03</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 600; color: #F4F4F5;">Skill Gap Diagnostics</div>
+                            <div style="font-size: 12px; color: #71717A; margin-top: 2px;">Separates verified competencies from missing criteria.</div>
+                        </div>
                     </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #10B981;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">AI Cover Letter & Rewrite</span>
-                        <span style="font-size: 12px; color: #34D399; font-weight: 700;">1-Click</span>
-                    </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #EC4899;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">Career Trajectory & Roadmap</span>
-                        <span style="font-size: 12px; color: #F472B6; font-weight: 700;">Strategic</span>
-                    </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; border-left: 3px solid #F59E0B;">
-                        <span style="font-size: 13px; font-weight: 600; color: #F1F5F9;">Executive PDF Reports</span>
-                        <span style="font-size: 12px; color: #FBBF24; font-weight: 700;">Exportable</span>
+
+                    <div class="pipeline-step">
+                        <span class="mono-label" style="font-size: 11px; color: #D8B46C; padding-top: 2px;">04</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 600; color: #F4F4F5;">Actionable Deliverables</div>
+                            <div style="font-size: 12px; color: #71717A; margin-top: 2px;">Interview prep, tailored rewrite, cover letter &amp; PDFs.</div>
+                        </div>
                     </div>
                 </div>
-                
-                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
-                    <div style="font-size: 11px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700;">AI Engine Architecture</div>
-                    <div style="font-size: 18px; font-weight: 800; color: #FFFFFF; font-family: 'Outfit', sans-serif; margin-top: 4px;">Gemini 2.5 Flash</div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: space-between;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #A1A1AA;">
+                        {svg_icon("shield", 13, "#34D399", 1.8)}
+                        In-memory processing
+                    </span>
+                    <span class="mono-label" style="font-size: 11px; color: #71717A;">PDF · DOCX</span>
                 </div>
             </div>
             """
         )
 
-    return (
-        uploaded_file,
-        job_title,
-        job_description,
-        analyze
-    )
+    return uploaded_file, job_title, job_description, analyze
 
 
 # ==========================================
-# Footer: Luxury Developer Signature
+# Footer
 # ==========================================
 
 def render_footer():
     st.divider()
-
     render_html(
         f"""
-        <div style="text-align: center; padding: 26px 10px 20px 10px;">
-            <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 10px;">
-                <span style="font-size: 20px;">🚀</span>
-                <span style="font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 800; color: #FFFFFF;">ResumeAI Pro</span>
-                <span style="font-size: 12px; padding: 2px 9px; background: rgba(99, 102, 241, 0.2); border-radius: 999px; color: #A5B4FC; font-weight: 700;">v{APP_VERSION}</span>
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 6px 2px 16px 2px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                {svg_icon("logo", 15, "#D8B46C", 1.7)}
+                <span style="font-size: 13.5px; font-weight: 600; color: #F4F4F5;">ResumeAI Pro</span>
+                <span class="mono-label" style="font-size: 11px; color: #71717A;">v{APP_VERSION}</span>
             </div>
-            
-            <p style="font-size: 14px; color: #94A3B8; margin-bottom: 14px;">
-                Engineered with precision for ambitious developers and professionals worldwide.
-            </p>
-            
-            <div style="display: inline-block; padding: 10px 26px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px;">
-                <span style="color: #CBD5E1; font-size: 13.5px;">
-                    Crafted with ❤️ by <b style="color: #FFFFFF; font-family: 'Outfit', sans-serif;">Mohammed Wael</b>
-                </span>
-                <div style="font-size: 11.5px; color: #818CF8; font-weight: 600; margin-top: 3px;">
-                    AI Developer &amp; Mechatronics Engineer
-                </div>
+            <div style="font-size: 12.5px; color: #71717A;">
+                Designed &amp; engineered by <span style="color: #E4E4E7; font-weight: 500;">Mohammed Wael</span> · AI &amp; Mechatronics Engineering
             </div>
         </div>
         """

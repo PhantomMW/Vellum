@@ -5,12 +5,9 @@ import plotly.express as px
 from utils import render_html
 
 
-# ==========================================
-# Luxury Dark Theme Styling Defaults
-# ==========================================
-
-CHART_FONT = dict(family="Plus Jakarta Sans, sans-serif", size=13, color="#CBD5E1")
-GRID_COLOR = "rgba(255, 255, 255, 0.08)"
+CHART_FONT = dict(family="Inter, -apple-system, sans-serif", size=12.5, color="#A1A1AA")
+GRID_COLOR = "rgba(255, 255, 255, 0.06)"
+SURFACE_BG = "#111114"
 
 
 def _safe_score(value):
@@ -20,29 +17,33 @@ def _safe_score(value):
         return 0
 
 
-def apply_luxury_layout(fig, title="", height=420):
+def apply_editorial_layout(fig, title="", height=400):
     fig.update_layout(
         title=dict(
             text=f"<b>{title}</b>",
-            font=dict(family="Outfit, sans-serif", size=18, color="#FFFFFF")
+            font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
+            x=0.02,
+            xanchor="left"
         ),
-        paper_bgcolor="rgba(15, 23, 42, 0.65)",
+        paper_bgcolor=SURFACE_BG,
         plot_bgcolor="rgba(0, 0, 0, 0)",
         font=CHART_FONT,
         height=height,
-        margin=dict(l=30, r=30, t=55, b=30),
-        legend=dict(font=dict(color="#E2E8F0")),
+        margin=dict(l=28, r=28, t=54, b=32),
+        legend=dict(
+            font=dict(color="#D4D4D8", size=12),
+            bgcolor="rgba(0,0,0,0)"
+        ),
         xaxis=dict(
-            showgrid=True,
-            gridcolor=GRID_COLOR,
+            showgrid=False,
             zeroline=False,
-            color="#94A3B8"
+            color="#A1A1AA"
         ),
         yaxis=dict(
             showgrid=True,
             gridcolor=GRID_COLOR,
             zeroline=False,
-            color="#94A3B8"
+            color="#71717A"
         )
     )
     return fig
@@ -51,9 +52,9 @@ def apply_luxury_layout(fig, title="", height=420):
 def render_charts(result):
     render_html(
         """
-        <div style="margin-bottom: 15px;">
-            <h3 style="font-size: 24px; font-weight: 800; margin: 0;" class="gradient-title">📊 Multi-Dimensional Visual Analytics</h3>
-            <p style="font-size: 13px; color: #94A3B8; margin: 4px 0 0 0;">High-fidelity interactive graphs of your career vectors</p>
+        <div style="margin-bottom: 14px;">
+            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">03 / Visual Telemetry</div>
+            <h3 style="font-size: 20px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Interactive Analytics</h3>
         </div>
         """
     )
@@ -65,22 +66,13 @@ def render_charts(result):
     formatting = _safe_score(result.get("formatting_score", 0))
     keywords = _safe_score(result.get("keyword_score", 0))
 
-    categories = [
-        "Resume Quality",
-        "ATS Score",
-        "Job Match",
-        "Grammar",
-        "Formatting",
-        "Keywords"
-    ]
-
+    categories = ["Resume", "ATS", "Job Match", "Grammar", "Format", "Keywords"]
     values = [resume, ats, job, grammar, formatting, keywords]
-    palette = ["#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6"]
 
-    # =====================================================
-    # Row 1: Bar & Radar
-    # =====================================================
-    col1, col2 = st.columns(2)
+    # Restrained editorial data palette (warm champagne + muted slate/emerald)
+    bar_colors = ["#D8B46C", "#E5C585", "#34D399", "#60A5FA", "#A1A1AA", "#C29B52"]
+
+    col1, col2 = st.columns(2, gap="medium")
 
     with col1:
         fig_bar = go.Figure(
@@ -90,18 +82,18 @@ def render_charts(result):
                     y=values,
                     text=[f"{v}%" for v in values],
                     textposition="outside",
-                    textfont=dict(color="#F8FAFC"),
+                    textfont=dict(family="JetBrains Mono, monospace", size=12, color="#E4E4E7"),
                     marker=dict(
-                        color=palette,
-                        line=dict(color="rgba(255, 255, 255, 0.2)", width=1.5),
-                        cornerradius=8
+                        color=bar_colors,
+                        line=dict(color="rgba(255, 255, 255, 0.08)", width=1),
+                        cornerradius=6
                     ),
-                    hovertemplate="<b>%{x}</b><br>Score: <b>%{y}%</b><extra></extra>"
+                    hovertemplate="<b>%{x}</b><br>Score: %{y}%<extra></extra>"
                 )
             ]
         )
         fig_bar.update_layout(yaxis=dict(range=[0, 115]))
-        apply_luxury_layout(fig_bar, "Performance Vector Overview", 430)
+        apply_editorial_layout(fig_bar, "Vector Benchmark", 400)
         st.plotly_chart(fig_bar, width="stretch")
 
     with col2:
@@ -111,20 +103,23 @@ def render_charts(result):
                 r=values + [values[0]],
                 theta=categories + [categories[0]],
                 fill="toself",
-                fillcolor="rgba(99, 102, 241, 0.28)",
-                line=dict(color="#818CF8", width=2.5),
-                marker=dict(size=7, color="#C7D2FE"),
-                name="Performance"
+                fillcolor="rgba(216, 180, 108, 0.16)",
+                line=dict(color="#D8B46C", width=2),
+                marker=dict(size=6, color="#F4EFE6"),
+                name="Profile"
             )
         )
         radar.update_layout(
-            paper_bgcolor="rgba(15, 23, 42, 0.65)",
+            paper_bgcolor=SURFACE_BG,
             plot_bgcolor="rgba(0, 0, 0, 0)",
             font=CHART_FONT,
-            height=430,
+            height=400,
+            margin=dict(l=40, r=40, t=54, b=32),
             title=dict(
-                text="<b>Holistic Career Radar</b>",
-                font=dict(family="Outfit, sans-serif", size=18, color="#FFFFFF")
+                text="<b>Competency Footprint</b>",
+                font=dict(family="Inter, sans-serif", size=15, color="#F4F4F5"),
+                x=0.02,
+                xanchor="left"
             ),
             polar=dict(
                 bgcolor="rgba(0,0,0,0)",
@@ -132,11 +127,12 @@ def render_charts(result):
                     visible=True,
                     range=[0, 100],
                     gridcolor=GRID_COLOR,
-                    color="#94A3B8"
+                    color="#71717A",
+                    tickfont=dict(size=10)
                 ),
                 angularaxis=dict(
                     gridcolor=GRID_COLOR,
-                    color="#E2E8F0"
+                    color="#D4D4D8"
                 )
             )
         )
@@ -144,37 +140,34 @@ def render_charts(result):
 
     render_html("<div style='height: 10px;'></div>")
 
-    # =====================================================
-    # Row 2: Skills Donut & ATS Gauge
-    # =====================================================
     hard = len(result.get("hard_skills", []))
     soft = len(result.get("soft_skills", []))
     missing = len(result.get("missing_skills", []))
 
-    col3, col4 = st.columns(2)
+    col3, col4 = st.columns(2, gap="medium")
 
     with col3:
         if (hard + soft + missing) > 0:
             pie = px.pie(
                 names=["Hard Skills", "Soft Skills", "Missing Skills"],
                 values=[hard, soft, missing],
-                hole=0.6,
-                color_discrete_sequence=["#06B6D4", "#8B5CF6", "#F43F5E"]
+                hole=0.64,
+                color_discrete_sequence=["#D8B46C", "#60A5FA", "#F87171"]
             )
             pie.update_traces(
                 textposition="inside",
-                textinfo="percent+label",
-                marker=dict(line=dict(color="rgba(15, 23, 42, 0.85)", width=3))
+                textinfo="percent",
+                textfont=dict(family="JetBrains Mono, monospace", size=12, color="#09090B"),
+                marker=dict(line=dict(color=SURFACE_BG, width=3))
             )
-            apply_luxury_layout(pie, "Skills Distribution Balance", 430)
+            apply_editorial_layout(pie, "Skills Composition", 390)
             st.plotly_chart(pie, width="stretch")
         else:
             render_html(
                 """
-                <div style="height: 430px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; color: #94A3B8; text-align: center; padding: 24px;">
-                    <div style="font-size: 32px; margin-bottom: 10px;">🧠</div>
-                    <div style="font-size: 16px; font-weight: 700; color: #FFFFFF; font-family: 'Outfit';">Skills Distribution Balance</div>
-                    <div style="font-size: 13px; margin-top: 6px;">No skill breakdown data available for this scan.</div>
+                <div class="studio-card" style="height: 390px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #71717A; text-align: center; padding: 24px;">
+                    <div style="font-size: 14px; font-weight: 600; color: #F4F4F5;">Skills Composition</div>
+                    <div style="font-size: 12.5px; margin-top: 6px;">No skill breakdown data available for this audit.</div>
                 </div>
                 """
             )
@@ -184,54 +177,27 @@ def render_charts(result):
             go.Indicator(
                 mode="gauge+number",
                 value=ats,
-                number={"suffix": "%", "font": {"family": "Outfit", "size": 48, "color": "#FFFFFF"}},
-                title={"text": "<b>ATS Optimization Index</b>", "font": {"family": "Outfit", "size": 18, "color": "#FFFFFF"}},
+                number={"suffix": "%", "font": {"family": "JetBrains Mono, monospace", "size": 42, "color": "#F4F4F5"}},
+                title={"text": "<b>ATS Readiness Index</b>", "font": {"family": "Inter, sans-serif", "size": 15, "color": "#F4F4F5"}},
                 gauge={
-                    "axis": {"range": [0, 100], "tickcolor": "#64748B", "tickwidth": 1},
-                    "bar": {"color": "#6366F1", "thickness": 0.3},
-                    "bgcolor": "rgba(255, 255, 255, 0.05)",
+                    "axis": {"range": [0, 100], "tickcolor": "#52525B", "tickwidth": 1},
+                    "bar": {"color": "#D8B46C", "thickness": 0.28},
+                    "bgcolor": "rgba(255, 255, 255, 0.04)",
                     "borderwidth": 0,
                     "steps": [
-                        {"range": [0, 50], "color": "rgba(239, 68, 68, 0.25)"},
-                        {"range": [50, 70], "color": "rgba(245, 158, 11, 0.25)"},
-                        {"range": [70, 85], "color": "rgba(59, 130, 246, 0.25)"},
-                        {"range": [85, 100], "color": "rgba(16, 185, 129, 0.3)"}
+                        {"range": [0, 50], "color": "rgba(248, 113, 113, 0.16)"},
+                        {"range": [50, 75], "color": "rgba(216, 180, 108, 0.16)"},
+                        {"range": [75, 100], "color": "rgba(52, 211, 153, 0.18)"}
                     ]
                 }
             )
         )
         gauge.update_layout(
-            paper_bgcolor="rgba(15, 23, 42, 0.65)",
+            paper_bgcolor=SURFACE_BG,
             font=CHART_FONT,
-            height=430,
-            margin=dict(l=40, r=40, t=60, b=40)
+            height=390,
+            margin=dict(l=36, r=36, t=58, b=36)
         )
         st.plotly_chart(gauge, width="stretch")
-
-    render_html("<div style='height: 10px;'></div>")
-
-    # =====================================================
-    # Row 3: ATS Factors Breakdown
-    # =====================================================
-    breakdown = go.Figure(
-        data=[
-            go.Bar(
-                x=["Grammar & Tone", "Formatting & Layout", "Target Keywords"],
-                y=[grammar, formatting, keywords],
-                text=[f"{grammar}%", f"{formatting}%", f"{keywords}%"],
-                textposition="outside",
-                textfont=dict(color="#F8FAFC"),
-                marker=dict(
-                    color=["#F59E0B", "#EC4899", "#8B5CF6"],
-                    line=dict(color="rgba(255, 255, 255, 0.2)", width=1.5),
-                    cornerradius=8
-                ),
-                hovertemplate="<b>%{x}</b>: %{y}%<extra></extra>"
-            )
-        ]
-    )
-    breakdown.update_layout(yaxis=dict(range=[0, 115]))
-    apply_luxury_layout(breakdown, "Critical ATS Sub-Factor Breakdown", 380)
-    st.plotly_chart(breakdown, width="stretch")
 
     st.divider()

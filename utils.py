@@ -90,11 +90,9 @@ def inject_css(css_str):
 
 def render_html(html_str):
     """
-    Safely render raw HTML in Streamlit without CommonMark treating indented lines as code blocks.
+    Safely render raw HTML (including inline SVG icons and animated SVG rings)
+    without CommonMark ever treating indented lines as code blocks or DOMPurify stripping SVGs.
     """
-    cleaned = textwrap.dedent(html_str).strip()
-    if hasattr(st, "html"):
-        st.html(cleaned)
-    else:
-        flattened = "\n".join(line.lstrip() for line in cleaned.splitlines())
-        st.markdown(flattened, unsafe_allow_html=True)
+    lines = [line.strip() for line in textwrap.dedent(html_str).splitlines() if line.strip()]
+    compact = "\n".join(lines)
+    st.markdown(compact, unsafe_allow_html=True)

@@ -1,19 +1,13 @@
 import streamlit as st
 from utils import render_html, escape_html
+from components.icons import svg_icon
 
-
-# ==========================================
-# Skill Chip Badges Helper
-# ==========================================
 
 def render_skill_chips(skills, empty_message, chip_type):
-    """
-    Renders skills as interactive, glowing modern badges with HTML escaping.
-    """
     if not skills:
         render_html(
             f"""
-            <div style="padding: 14px; background: rgba(255, 255, 255, 0.02); border-radius: 12px; color: #64748B; font-size: 13px; text-align: center;">
+            <div style="padding: 14px; background: rgba(255, 255, 255, 0.02); border-radius: 10px; color: #71717A; font-size: 13px; text-align: center;">
                 {escape_html(empty_message)}
             </div>
             """
@@ -21,63 +15,28 @@ def render_skill_chips(skills, empty_message, chip_type):
         return
 
     styles = {
-        "hard": {
-            "bg": "rgba(6, 182, 212, 0.14)",
-            "border": "rgba(6, 182, 212, 0.4)",
-            "text": "#67E8F9",
-            "icon": "⚡"
-        },
-        "soft": {
-            "bg": "rgba(139, 92, 246, 0.14)",
-            "border": "rgba(139, 92, 246, 0.4)",
-            "text": "#C084FC",
-            "icon": "🤝"
-        },
-        "matched": {
-            "bg": "rgba(16, 185, 129, 0.14)",
-            "border": "rgba(16, 185, 129, 0.42)",
-            "text": "#34D399",
-            "icon": "✅"
-        },
-        "missing": {
-            "bg": "rgba(244, 63, 94, 0.14)",
-            "border": "rgba(244, 63, 94, 0.42)",
-            "text": "#FB7185",
-            "icon": "⚠️"
-        }
+        "hard": ("rgba(216, 180, 108, 0.09)", "rgba(216, 180, 108, 0.28)", "#E5C585"),
+        "soft": ("rgba(96, 165, 250, 0.09)", "rgba(96, 165, 250, 0.28)", "#93C5FD"),
+        "matched": ("rgba(52, 211, 153, 0.09)", "rgba(52, 211, 153, 0.30)", "#6EE7B7"),
+        "missing": ("rgba(248, 113, 113, 0.09)", "rgba(248, 113, 113, 0.30)", "#FCA5A5"),
     }
 
-    cfg = styles.get(chip_type, styles["hard"])
+    bg, border, text = styles.get(chip_type, styles["hard"])
 
     chips_html = "".join(
-        f"""
-        <span class="skill-chip" style="background: {cfg['bg']}; border: 1px solid {cfg['border']}; color: {cfg['text']};">
-            <span style="font-size: 11px;">{cfg['icon']}</span>
-            <span>{escape_html(skill)}</span>
-        </span>
-        """
+        f'<span class="skill-tag" style="background: {bg}; border: 1px solid {border}; color: {text};">{escape_html(skill)}</span>'
         for skill in skills
     )
 
-    render_html(
-        f"""
-        <div style="display: flex; flex-wrap: wrap; padding: 6px 0;">
-            {chips_html}
-        </div>
-        """
-    )
+    render_html(f'<div style="display: flex; flex-wrap: wrap; padding: 4px 0;">{chips_html}</div>')
 
-
-# ==========================================
-# Skills Analysis
-# ==========================================
 
 def render_skills(result):
     render_html(
         """
-        <div style="margin-bottom: 12px;">
-            <h3 style="font-size: 24px; font-weight: 800; margin: 0;" class="gradient-title">🧠 Deep Skills Gap Matrix</h3>
-            <p style="font-size: 13px; color: #94A3B8; margin: 4px 0 0 0;">Cross-examination of your technical competency against target job requirements</p>
+        <div style="margin-bottom: 14px;">
+            <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; letter-spacing: 0.08em;">04 / Competencies</div>
+            <h3 style="font-size: 20px; font-weight: 600; margin: 3px 0 0 0; color: #F4F4F5;">Skills Gap Matrix</h3>
         </div>
         """
     )
@@ -87,69 +46,63 @@ def render_skills(result):
     matched_skills = result.get("matched_skills", [])
     missing_skills = result.get("missing_skills", [])
 
-    # Hard & Soft Skills Row
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2, gap="medium")
 
     with col1:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <div style="font-size: 16px; font-weight: 800; color: #67E8F9; font-family: 'Outfit', sans-serif;">💻 Hard &amp; Technical Skills</div>
-                    <span style="padding: 2px 10px; background: rgba(6, 182, 212, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #67E8F9;">{len(hard_skills)} Detected</span>
+                    <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #F4F4F5;">
+                        {svg_icon("code", 15, "#D8B46C", 1.7)} Technical Skills
+                    </span>
+                    <span class="mono-label" style="font-size: 11px; color: #A1A1AA;">{len(hard_skills)} detected</span>
                 </div>
                 """
             )
-            render_skill_chips(
-                hard_skills,
-                "No technical skills detected in the document.",
-                "hard"
-            )
+            render_skill_chips(hard_skills, "No technical skills detected.", "hard")
 
     with col2:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <div style="font-size: 16px; font-weight: 800; color: #C084FC; font-family: 'Outfit', sans-serif;">🤝 Soft &amp; Leadership Skills</div>
-                    <span style="padding: 2px 10px; background: rgba(139, 92, 246, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #C084FC;">{len(soft_skills)} Detected</span>
+                    <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #F4F4F5;">
+                        {svg_icon("users", 15, "#60A5FA", 1.7)} Leadership &amp; Soft Skills
+                    </span>
+                    <span class="mono-label" style="font-size: 11px; color: #A1A1AA;">{len(soft_skills)} detected</span>
                 </div>
                 """
             )
-            render_skill_chips(
-                soft_skills,
-                "No soft skills detected in the document.",
-                "soft"
-            )
+            render_skill_chips(soft_skills, "No soft skills detected.", "soft")
 
-    render_html("<div style='height: 12px;'></div>")
+    render_html("<div style='height: 10px;'></div>")
 
-    # Matched & Missing Skills Row
-    left, right = st.columns(2)
+    left, right = st.columns(2, gap="medium")
 
     with left:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <div style="font-size: 16px; font-weight: 800; color: #34D399; font-family: 'Outfit', sans-serif;">🎯 Matched Job Qualifications</div>
-                    <span style="padding: 2px 10px; background: rgba(16, 185, 129, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #34D399;">{len(matched_skills)} Verified</span>
+                    <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #F4F4F5;">
+                        {svg_icon("check_circle", 15, "#34D399", 1.7)} Verified Role Matches
+                    </span>
+                    <span class="mono-label" style="font-size: 11px; color: #34D399;">{len(matched_skills)} matched</span>
                 </div>
                 """
             )
-            render_skill_chips(
-                matched_skills,
-                "No matched skills found between your resume and the job description.",
-                "matched"
-            )
+            render_skill_chips(matched_skills, "No direct skill matches detected.", "matched")
 
     with right:
         with st.container(border=True):
             render_html(
                 f"""
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                    <div style="font-size: 16px; font-weight: 800; color: #FB7185; font-family: 'Outfit', sans-serif;">⚠️ High-Priority Missing Keywords</div>
-                    <span style="padding: 2px 10px; background: rgba(244, 63, 94, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #FB7185;">{len(missing_skills)} Required</span>
+                    <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: #F4F4F5;">
+                        {svg_icon("alert", 15, "#F87171", 1.7)} Missing Requirements
+                    </span>
+                    <span class="mono-label" style="font-size: 11px; color: #F87171;">{len(missing_skills)} gaps</span>
                 </div>
                 """
             )
@@ -158,22 +111,21 @@ def render_skills(result):
             else:
                 render_html(
                     """
-                    <div style="padding: 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; color: #34D399; font-size: 13px; text-align: center; font-weight: 600;">
-                        🎉 Outstanding! You cover 100% of all required job skills.
+                    <div style="padding: 12px; background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 10px; color: #6EE7B7; font-size: 13px; text-align: center; font-weight: 500;">
+                        Full coverage — no critical technical skills missing.
                     </div>
                     """
                 )
 
-    # Skills Summary Bar
     total_detected = len(hard_skills) + len(soft_skills)
     total_target = len(matched_skills) + len(missing_skills)
     match_ratio = round((len(matched_skills) / total_target) * 100) if total_target > 0 else 0
 
-    render_html("<div style='height: 14px;'></div>")
+    render_html("<div style='height: 12px;'></div>")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Detected Skills", total_detected)
-    c2.metric("Matched Skills", len(matched_skills))
-    c3.metric("Missing Skills", len(missing_skills))
-    c4.metric("Skill Coverage", f"{match_ratio}%")
+    c1.metric("Detected", total_detected)
+    c2.metric("Matched", len(matched_skills))
+    c3.metric("Missing", len(missing_skills))
+    c4.metric("Coverage", f"{match_ratio}%")
 
     st.divider()

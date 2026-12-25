@@ -1,10 +1,7 @@
 import streamlit as st
 from utils import render_html, escape_html, format_html_text
+from components.icons import svg_icon
 
-
-# ==========================================
-# Hiring Decision
-# ==========================================
 
 def render_decision(result):
     raw_decision = str(result.get("hiring_decision") or "Not Available").strip()
@@ -13,67 +10,58 @@ def render_decision(result):
     reason_html = format_html_text(result.get("hiring_reason") or "No explanation available.")
     decision_html = escape_html(raw_decision)
 
-    # Style mapping aligned with prompts.py ("Highly Recommended", "Recommended", "Needs Improvement", etc.)
     if "highly" in decision_lower:
-        badge_bg = "rgba(16, 185, 129, 0.15)"
-        badge_border = "#10B981"
-        badge_text = "#34D399"
-        icon = "🏆"
-        title = "Top-Tier Candidate • Highly Recommended"
-        glow_color = "rgba(16, 185, 129, 0.35)"
+        accent = "#34D399"
+        pill_bg = "rgba(52, 211, 153, 0.12)"
+        pill_border = "rgba(52, 211, 153, 0.35)"
+        subtitle = "Strong alignment with role benchmarks and ATS thresholds"
+        icon_name = "award"
     elif "not recommended" in decision_lower or "reject" in decision_lower:
-        badge_bg = "rgba(239, 68, 68, 0.15)"
-        badge_border = "#EF4444"
-        badge_text = "#F87171"
-        icon = "🚨"
-        title = "Major Revisions Needed • Not Recommended Yet"
-        glow_color = "rgba(239, 68, 68, 0.32)"
+        accent = "#F87171"
+        pill_bg = "rgba(248, 113, 113, 0.12)"
+        pill_border = "rgba(248, 113, 113, 0.35)"
+        subtitle = "Substantial revisions advised prior to submission"
+        icon_name = "alert"
     elif "recommended" in decision_lower:
-        badge_bg = "rgba(59, 130, 246, 0.15)"
-        badge_border = "#3B82F6"
-        badge_text = "#60A5FA"
-        icon = "⭐"
-        title = "Strong Candidate • Recommended"
-        glow_color = "rgba(59, 130, 246, 0.35)"
+        accent = "#60A5FA"
+        pill_bg = "rgba(96, 165, 250, 0.12)"
+        pill_border = "rgba(96, 165, 250, 0.35)"
+        subtitle = "Competitive candidate with targeted optimization headroom"
+        icon_name = "check_circle"
     elif "consider" in decision_lower or "improvement" in decision_lower:
-        badge_bg = "rgba(245, 158, 11, 0.15)"
-        badge_border = "#F59E0B"
-        badge_text = "#FBBF24"
-        icon = "⚡"
-        title = "Promising Profile • Needs Targeted Improvements"
-        glow_color = "rgba(245, 158, 11, 0.32)"
+        accent = "#D8B46C"
+        pill_bg = "rgba(216, 180, 108, 0.12)"
+        pill_border = "rgba(216, 180, 108, 0.35)"
+        subtitle = "Promising profile — address listed gaps to boost shortlist odds"
+        icon_name = "compass"
     else:
-        badge_bg = "rgba(148, 163, 184, 0.15)"
-        badge_border = "#94A3B8"
-        badge_text = "#CBD5E1"
-        icon = "📌"
-        title = "AI Hiring Verdict"
-        glow_color = "rgba(99, 102, 241, 0.25)"
+        accent = "#A1A1AA"
+        pill_bg = "rgba(161, 161, 170, 0.12)"
+        pill_border = "rgba(161, 161, 170, 0.3)"
+        subtitle = "Automated hiring simulation summary"
+        icon_name = "shield"
 
     render_html(
         f"""
-        <div class="luxury-card" style="background: linear-gradient(135deg, rgba(20, 27, 45, 0.85), rgba(15, 23, 42, 0.75)); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 5px solid {badge_border}; border-radius: 20px; padding: 26px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4), 0 0 25px {glow_color}; position: relative; overflow: hidden;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 16px;">
+        <div class="studio-card" style="padding: 24px 26px; border-left: 3px solid {accent};">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 14px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <span style="font-size: 28px;">{icon}</span>
+                    <div style="width: 36px; height: 36px; border-radius: 9px; background: {pill_bg}; border: 1px solid {pill_border}; display: flex; align-items: center; justify-content: center;">
+                        {svg_icon(icon_name, 17, accent, 1.8)}
+                    </div>
                     <div>
-                        <h4 style="margin: 0; font-size: 19px; font-weight: 800; color: #FFFFFF; font-family: 'Outfit', sans-serif;">{title}</h4>
-                        <div style="font-size: 12px; color: #94A3B8;">Autonomous AI Hiring Simulation Verdict</div>
+                        <div style="font-size: 16px; font-weight: 600; color: #F4F4F5;">Hiring Simulation Verdict</div>
+                        <div style="font-size: 12.5px; color: #71717A;">{subtitle}</div>
                     </div>
                 </div>
-                
-                <div style="background: {badge_bg}; border: 1px solid {badge_border}; color: {badge_text}; padding: 6px 18px; border-radius: 999px; font-weight: 800; font-size: 13.5px; letter-spacing: 0.05em; text-transform: uppercase;">
+
+                <span class="mono-label" style="background: {pill_bg}; border: 1px solid {pill_border}; color: {accent}; padding: 5px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">
                     {decision_html}
-                </div>
+                </span>
             </div>
-            
-            <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 14px; padding: 18px; margin-top: 10px;">
-                <div style="font-size: 12px; font-weight: 700; color: #818CF8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
-                    🤖 AI Evaluator Executive Reasoning
-                </div>
-                <div style="font-size: 14.5px; line-height: 1.65; color: #E2E8F0;">
-                    {reason_html}
-                </div>
+
+            <div style="padding: 15px 16px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 14px; line-height: 1.7; color: #D4D4D8;">
+                {reason_html}
             </div>
         </div>
         """

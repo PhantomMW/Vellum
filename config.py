@@ -16,7 +16,7 @@ MODEL_NAME = "gemini-2.5-flash"
 
 APP_TITLE = "ResumeAI Pro"
 
-APP_VERSION = "2.1"
+APP_VERSION = "2.2"
 
 
 # ==========================================
