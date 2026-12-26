@@ -25,6 +25,7 @@ from rewrite import rewrite_resume
 from linkedin_summary import generate_linkedin_summary
 from resume_chat import ask_resume_ai
 from career_advisor import generate_career_advice
+from grounding import find_unverified_terms
 from history import save_analysis, load_history, clear_history
 from report import (
     generate_pdf,
@@ -481,12 +482,13 @@ elif page == "deliverables":
                 st.info("Upload or paste your resume in Document Intake to generate a tailored cover letter.")
             else:
                 if st.button("Generate Cover Letter  →", type="primary", width="stretch", key="gen_cl_btn"):
-                    with st.spinner("Drafting cover letter..."):
+                    with st.spinner("Drafting and verifying cover letter against your resume..."):
                         draft = generate_cover_letter(
                             st.session_state.resume_text,
                             st.session_state.job_title,
                             st.session_state.job_description,
                             tone=cl_tone,
+                            missing_skills=st.session_state.result.get("missing_skills"),
                         )
                     if draft.startswith("⚠️"):
                         _handle_ai_error(draft)
@@ -509,7 +511,27 @@ elif page == "deliverables":
                         on_change=_sync_cl,
                     )
                     st.session_state.cover_letter = edited_cl
-                    st.caption("Review before sending: Vellum grounds letters in your resume, but always verify every claim matches your real experience.")
+                    cl_flagged = find_unverified_terms(
+                        edited_cl,
+                        st.session_state.resume_text,
+                        missing_skills=st.session_state.result.get("missing_skills"),
+                        job_description=st.session_state.job_description,
+                        ignore_bracketed=False,
+                    )
+                    if cl_flagged:
+                        st.warning(
+                            f"Unverified terms detected (not found in your resume): {', '.join(cl_flagged)}. "
+                            "Confirm or remove them before sending."
+                        )
+                    else:
+                        render_html(
+                            f"""
+                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
+                                {svg_icon("check_circle", 14, "#34D399")}
+                                <span>Grounding Verified — 0 unverified JD or missing-skill claims detected. Always review before sending.</span>
+                            </div>
+                            """
+                        )
 
                     with st.expander("Copy-Ready Plain Text"):
                         st.code(edited_cl, language="markdown")
@@ -567,13 +589,14 @@ elif page == "deliverables":
                 st.info("Upload or paste your resume in Document Intake to rewrite your CV.")
             else:
                 if st.button("Rewrite & Optimize Resume  →", type="primary", width="stretch", key="gen_rw_btn"):
-                    with st.spinner("Restructuring resume..."):
+                    with st.spinner("Restructuring and verifying resume against your source facts..."):
                         draft = rewrite_resume(
                             st.session_state.resume_text,
                             st.session_state.job_title,
                             st.session_state.job_description,
                             focus=rw_focus,
                             priority_fixes=selected_fixes,
+                            missing_skills=st.session_state.result.get("missing_skills"),
                         )
                     if draft.startswith("⚠️"):
                         _handle_ai_error(draft)
@@ -619,7 +642,27 @@ elif page == "deliverables":
                             on_change=_sync_rw,
                         )
                     st.session_state.rewritten_resume = edited_rw
-                    st.caption("Review before exporting: verify all facts and replace any bracketed placeholders ([X%], [ADD IF APPLICABLE]) with your real data.")
+                    rw_flagged = find_unverified_terms(
+                        edited_rw,
+                        st.session_state.resume_text,
+                        missing_skills=st.session_state.result.get("missing_skills"),
+                        job_description=st.session_state.job_description,
+                        ignore_bracketed=True,
+                    )
+                    if rw_flagged:
+                        st.warning(
+                            f"Unverified terms detected (not found in your source resume): {', '.join(rw_flagged)}. "
+                            "Confirm or remove them before exporting."
+                        )
+                    else:
+                        render_html(
+                            f"""
+                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
+                                {svg_icon("check_circle", 14, "#34D399")}
+                                <span>Grounding Verified — 0 unverified claims detected. Replace any [X%] placeholders with your real data.</span>
+                            </div>
+                            """
+                        )
 
                     act_l, act_r = st.columns(2, gap="medium")
                     with act_l:
@@ -688,11 +731,13 @@ elif page == "deliverables":
                 st.info("Upload or paste your resume in Document Intake to generate a LinkedIn summary.")
             else:
                 if st.button("Generate LinkedIn Summary  →", type="primary", width="stretch", key="gen_li_btn"):
-                    with st.spinner("Writing LinkedIn summary..."):
+                    with st.spinner("Writing and verifying LinkedIn summary..."):
                         draft = generate_linkedin_summary(
                             st.session_state.resume_text,
                             st.session_state.job_title,
                             tone=li_tone,
+                            job_description=st.session_state.job_description,
+                            missing_skills=st.session_state.result.get("missing_skills"),
                         )
                     if draft.startswith("⚠️"):
                         _handle_ai_error(draft)
@@ -715,6 +760,27 @@ elif page == "deliverables":
                         on_change=_sync_li,
                     )
                     st.session_state.linkedin_summary = edited_li
+                    li_flagged = find_unverified_terms(
+                        edited_li,
+                        st.session_state.resume_text,
+                        missing_skills=st.session_state.result.get("missing_skills"),
+                        job_description=st.session_state.job_description,
+                        ignore_bracketed=False,
+                    )
+                    if li_flagged:
+                        st.warning(
+                            f"Unverified terms detected (not found in your resume): {', '.join(li_flagged)}. "
+                            "Confirm or remove them before posting."
+                        )
+                    else:
+                        render_html(
+                            f"""
+                            <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
+                                {svg_icon("check_circle", 14, "#34D399")}
+                                <span>Grounding Verified — 0 unverified claims detected.</span>
+                            </div>
+                            """
+                        )
                     with st.expander("Copy-Ready Text"):
                         st.code(edited_li, language="markdown")
 

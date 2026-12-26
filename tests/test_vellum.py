@@ -12,7 +12,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from demo_data import DEMO_JOB_TITLE, DEMO_RESULT, DEMO_RESUME_TEXT
+from demo_data import DEMO_JOB_DESCRIPTION, DEMO_JOB_TITLE, DEMO_RESULT, DEMO_RESUME_TEXT
+from grounding import extract_forbidden_terms, find_unverified_terms
 from parser import extract_resume_bytes
 from report import (
     FONT_BOLD,
@@ -195,6 +196,123 @@ class TestVellumIntegrity(unittest.TestCase):
             with open(os.path.join(PROJECT_ROOT, filename), "r", encoding="utf-8") as fh:
                 src = fh.read().lower()
             self.assertIn("zero-fabrication", src, f"Missing zero-fabrication guardrail in {filename}")
+
+    def test_grounding_detects_demo_cover_letter_hallucinations(self):
+        """Reproduce the exact demo bug: catch 'Git CI/CD' and 'Zephyr' absent from DEMO_RESUME_TEXT."""
+        forbidden = extract_forbidden_terms(
+            resume_text=DEMO_RESUME_TEXT,
+            missing_skills=DEMO_RESULT["missing_skills"],
+            job_description=DEMO_JOB_DESCRIPTION,
+        )
+        forbidden_low = [t.lower() for t in forbidden]
+        self.assertTrue(any("ci/cd" in t for t in forbidden_low))
+        self.assertTrue(any("zephyr" in t for t in forbidden_low))
+        # Verified skills from DEMO_RESUME_TEXT must NOT be flagged
+        self.assertNotIn("freertos", forbidden_low)
+        self.assertNotIn("python", forbidden_low)
+        self.assertNotIn("git", forbidden_low)
+
+        hallucinated = (
+            "I bring extensive experience with STM32, FreeRTOS, Git CI/CD workflows, and Zephyr RTOS "
+            "to deliver deterministic embedded firmware."
+        )
+        flagged = find_unverified_terms(
+            hallucinated,
+            resume_text=DEMO_RESUME_TEXT,
+            missing_skills=DEMO_RESULT["missing_skills"],
+            job_description=DEMO_JOB_DESCRIPTION,
+            ignore_bracketed=False,
+        )
+        flagged_low = " ".join(flagged).lower()
+        self.assertIn("ci/cd", flagged_low)
+        self.assertIn("zephyr", flagged_low)
+
+        clean_draft = (
+            "At Apex Robotics Inc., I architected FreeRTOS firmware on STM32H7 using C++17, CAN-FD, "
+            "DMA ring buffers, and Python HIL regression testing with Git version control."
+        )
+        self.assertEqual(
+            find_unverified_terms(
+                clean_draft,
+                resume_text=DEMO_RESUME_TEXT,
+                missing_skills=DEMO_RESULT["missing_skills"],
+                job_description=DEMO_JOB_DESCRIPTION,
+                ignore_bracketed=False,
+            ),
+            [],
+        )
+
+    def test_cover_letter_post_generation_repair_removes_unverified_claims(self):
+        """Verify generate_cover_letter automatically detects and repairs hallucinated claims."""
+        from unittest.mock import patch
+        import cover_letter
+
+        bad_first_draft = (
+            "I bring extensive experience with **FreeRTOS**, Git CI/CD workflows, and Zephyr development "
+            "for autonomous robotics."
+        )
+        repaired_clean_draft = (
+            "At Apex Robotics Inc., I architected FreeRTOS firmware on STM32H7 using C++17 and CAN-FD "
+            "for autonomous robotics."
+        )
+
+        with patch.object(
+            cover_letter,
+            "generate_ai_response",
+            side_effect=[bad_first_draft, repaired_clean_draft],
+        ) as mock_ai:
+            out = cover_letter.generate_cover_letter(
+                DEMO_RESUME_TEXT,
+                DEMO_JOB_TITLE,
+                DEMO_JOB_DESCRIPTION,
+                missing_skills=DEMO_RESULT["missing_skills"],
+            )
+            self.assertEqual(mock_ai.call_count, 2, "Expected automatic post-generation repair pass")
+            self.assertNotIn("CI/CD", out)
+            self.assertNotIn("Zephyr", out)
+            self.assertNotIn("**", out)
+            self.assertEqual(
+                find_unverified_terms(
+                    out,
+                    DEMO_RESUME_TEXT,
+                    missing_skills=DEMO_RESULT["missing_skills"],
+                    job_description=DEMO_JOB_DESCRIPTION,
+                ),
+                [],
+            )
+
+    def test_rewrite_grounding_allows_bracketed_placeholders_only(self):
+        """Ensure Resume Rewrite allows [ADD IF APPLICABLE: ...] while catching unbracketed hallucinations."""
+        with_placeholder = (
+            "# Alex Mercer\n## Experience\n"
+            "- Built FreeRTOS motor control loops on STM32H7.\n"
+            "- [ADD IF APPLICABLE: Describe any Ceedling or GitHub Actions CI experience]\n"
+        )
+        self.assertEqual(
+            find_unverified_terms(
+                with_placeholder,
+                DEMO_RESUME_TEXT,
+                missing_skills=DEMO_RESULT["missing_skills"],
+                job_description=DEMO_JOB_DESCRIPTION,
+                ignore_bracketed=True,
+            ),
+            [],
+        )
+
+        unbracketed_hallucination = (
+            "# Alex Mercer\n## Experience\n"
+            "- Built automated Ceedling unit test pipelines on GitHub Actions.\n"
+        )
+        flagged = find_unverified_terms(
+            unbracketed_hallucination,
+            DEMO_RESUME_TEXT,
+            missing_skills=DEMO_RESULT["missing_skills"],
+            job_description=DEMO_JOB_DESCRIPTION,
+            ignore_bracketed=True,
+        )
+        flagged_low = " ".join(flagged).lower()
+        self.assertIn("ceedling", flagged_low)
+        self.assertIn("github actions", flagged_low)
 
     def test_streamlit_apptest_all_workspaces(self):
         from streamlit.testing.v1 import AppTest
