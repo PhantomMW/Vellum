@@ -262,7 +262,13 @@ GEMINI_API_KEY=your_google_gemini_api_key
 streamlit run app.py
 ```
 
-### 4. Run the Automated Test Suite
+### 4. Run via Docker (GitHub Container Registry)
+
+```bash
+docker run -p 8501:8501 -e GEMINI_API_KEY=your_google_gemini_api_key ghcr.io/phantommw/vellum:latest
+```
+
+### 5. Run the Automated Test Suite
 
 ```bash
 python -m unittest discover -s tests -v

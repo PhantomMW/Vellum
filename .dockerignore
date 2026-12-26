@@ -1,0 +1,15 @@
+.git
+.github
+__pycache__
+*.pyc
+.venv
+venv
+.env
+.streamlit/secrets.toml
+history.json
+uploads
+reports
+tests
+assets/readme
+.DS_Store
+Thumbs.db

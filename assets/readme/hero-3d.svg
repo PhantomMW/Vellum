@@ -180,8 +180,7 @@
 
       <!-- Editorial Headline -->
       <text x="0" y="152" class="sans" font-size="44" font-weight="700" fill="#F4F4F5" letter-spacing="-1.4">Executive resume</text>
-      <text x="0" y="202" class="sans" font-size="44" font-weight="700" fill="#F4F4F5" letter-spacing="-1.4">intelligence, </text>
-      <text x="275" y="202" class="serif" font-size="47" fill="url(#goldShimmer)">verified.</text>
+      <text x="0" y="202" class="sans" font-size="44" font-weight="700" fill="#F4F4F5" letter-spacing="-1.4">intelligence, <tspan class="serif" font-size="46" font-weight="400" fill="url(#goldShimmer)" letter-spacing="0">verified.</tspan></text>
 
       <text x="0" y="242" class="sans" font-size="15.5" fill="#A1A1AA">6-vector ATS calibration, live Keyword X-Ray, What-If Score Simulator,</text>
       <text x="0" y="264" class="sans" font-size="15.5" fill="#A1A1AA">deterministic zero-fabrication guardrails, and Arabic/English PDF kits.</text>
