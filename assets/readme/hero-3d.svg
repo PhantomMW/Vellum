@@ -268,7 +268,8 @@
       </g>
 
       <!-- Floating 3D Card A (Top-Right): Live ATS Score Ring -->
-      <g class="card-a" transform="translate(362, 16)" filter="url(#cardShadow)">
+      <g transform="translate(362, 16)">
+      <g class="card-a" filter="url(#cardShadow)">
         <rect x="0" y="0" width="148" height="114" rx="14" fill="url(#cardGlass)" stroke="#34D399" stroke-opacity="0.45" stroke-width="1"/>
         <text x="14" y="22" class="mono" font-size="9" fill="#A1A1AA" letter-spacing="1.2">ATS SCORE</text>
         <rect x="92" y="11" width="44" height="16" rx="5" fill="#34D399" fill-opacity="0.16"/>
@@ -282,22 +283,27 @@
         <text x="82" y="64" class="sans" font-size="11.5" font-weight="600" fill="#F4F4F5">Strong</text>
         <text x="82" y="80" class="mono" font-size="9.5" fill="#D8B46C">Match 96%</text>
       </g>
+      </g>
 
       <!-- Floating 3D Card B (Bottom-Left): Grounding Guardrail Badge -->
-      <g class="card-b" transform="translate(8, 250)" filter="url(#cardShadow)">
+      <g transform="translate(8, 250)">
+      <g class="card-b" filter="url(#cardShadow)">
         <rect x="0" y="0" width="214" height="72" rx="13" fill="url(#cardGlass)" stroke="#D8B46C" stroke-opacity="0.48" stroke-width="1"/>
         <circle cx="26" cy="36" r="13" fill="#34D399" fill-opacity="0.15" stroke="#34D399" stroke-opacity="0.5"/>
         <path d="M20 36 L24 40 L32 31" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         <text x="48" y="31" class="sans" font-size="12" font-weight="600" fill="#F4F4F5">Grounding Verified</text>
         <text x="48" y="49" class="mono" font-size="9.5" fill="#A1A1AA">0 fabricated JD claims</text>
       </g>
+      </g>
 
       <!-- Floating 3D Card C (Bottom-Right): Career Kit ZIP -->
-      <g class="card-c" transform="translate(332, 272)" filter="url(#cardShadow)">
+      <g transform="translate(332, 272)">
+      <g class="card-c" filter="url(#cardShadow)">
         <rect x="0" y="0" width="178" height="68" rx="13" fill="url(#cardGlass)" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
         <text x="14" y="24" class="mono" font-size="9" fill="#D8B46C" letter-spacing="1.2">CAREER KIT .ZIP</text>
         <text x="14" y="42" class="sans" font-size="12" font-weight="600" fill="#F4F4F5">6 Executive Assets</text>
         <text x="14" y="57" class="mono" font-size="9" fill="#93C5FD">PDF · RTL Arabic · MD</text>
+      </g>
       </g>
     </g>
 
