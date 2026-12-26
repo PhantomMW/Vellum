@@ -1,3 +1,4 @@
+import hashlib
 import streamlit as st
 from config import APP_TITLE, get_api_key, has_server_api_key
 from utils import (
@@ -605,10 +606,21 @@ hr {
 """
 
 
-@st.cache_data(show_spinner=False)
 def _cached_extract(file_bytes, file_name):
+    """
+    Session-scoped extraction cache (keeps uploaded resume text isolated inside
+    the active user's session_state and automatically cleared on session reset).
+    """
+    cache = st.session_state.setdefault("_session_extract_cache", {})
+    digest = hashlib.sha256((file_name or "").encode("utf-8") + b"\x00" + (file_bytes or b"")).hexdigest()
+    if digest in cache:
+        return cache[digest]
     text, err = extract_resume_bytes(file_bytes, file_name)
-    return clean_text(text), err
+    result = (clean_text(text), err)
+    if len(cache) >= 6:
+        cache.clear()
+    cache[digest] = result
+    return result
 
 
 def _compute_readiness_steps():

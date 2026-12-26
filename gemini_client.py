@@ -16,7 +16,10 @@ except ImportError:
 
 @functools.lru_cache(maxsize=16)
 def _get_modern_client(api_key):
-    return modern_genai.Client(api_key=api_key)
+    http_opts = None
+    if hasattr(modern_genai_types, "HttpOptions"):
+        http_opts = modern_genai_types.HttpOptions(timeout=60_000)
+    return modern_genai.Client(api_key=api_key, http_options=http_opts)
 
 
 def _classify_error_message(err):
@@ -87,7 +90,7 @@ def generate_ai_response(prompt, retries=3, json_mode=False):
 
             if _is_transient_error(e):
                 if attempt < retries - 1:
-                    time.sleep(2)
+                    time.sleep(1.5 * (attempt + 1))
                     continue
                 return (
                     "⚠️ Gemini service is temporarily unavailable.\n\n"

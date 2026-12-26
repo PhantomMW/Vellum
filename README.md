@@ -217,7 +217,7 @@ vellum/
 
 ## ◆ Automated Verification & Quality Assurance
 
-Vellum ships with a comprehensive, CI-enforced test suite in [`tests/test_vellum.py`](tests/test_vellum.py) (**12/12 passing checks**):
+Vellum ships with a comprehensive, CI-enforced test suite in [`tests/test_vellum.py`](tests/test_vellum.py) (**16/16 passing checks**):
 
 | Test Case | What It Guarantees |
 | :--- | :--- |
@@ -233,6 +233,10 @@ Vellum ships with a comprehensive, CI-enforced test suite in [`tests/test_vellum
 | `test_cover_letter_post_generation_repair_removes_unverified_claims` | Verifies automatic post-generation repair removes hallucinated claims and stray `**` markdown. |
 | `test_rewrite_grounding_allows_bracketed_placeholders_only` | Ensures `[ADD IF APPLICABLE: ...]` placeholders are permitted while unbracketed fabrications are caught. |
 | `test_streamlit_apptest_all_workspaces` | Boots `app.py` via `streamlit.testing.v1.AppTest` and renders all **8 workspaces** with zero exceptions. |
+| `test_grounding_catches_fabricated_metrics_but_allows_resume_metrics` | Catches invented percentages and dollar amounts absent from the source resume while allowing grounded metrics. |
+| `test_docx_preserves_interleaved_paragraph_and_table_order` | Ensures DOCX extraction keeps headings and interleaved tables in exact XML document order. |
+| `test_untrusted_xml_delimiter_neutralizes_breakout_injection` | Confirms `<untrusted_*>` delimiters neutralize closing-tag prompt-injection breakout attempts. |
+| `test_no_process_wide_cache_on_sensitive_pii_and_immutable_docker_tags` | Guarantees zero process-wide `@st.cache_data` on PII and immutable semver Docker tags in GHCR CI. |
 
 <img src="assets/readme/divider-gold.svg" alt="" width="100%" />
 

@@ -29,5 +29,5 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Vellum test suite (12 checks including Arabic RTL PDF, Grounding & AppTest)
+      - name: Run Vellum test suite (16 checks including Arabic RTL PDF, Grounding, Prompt Isolation & AppTest)
         run: python -m unittest discover -s tests -v

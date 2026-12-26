@@ -95,6 +95,17 @@ def escape_html(text):
     return html.escape(str(text), quote=True)
 
 
+def wrap_untrusted_xml(tag, text):
+    """
+    Wrap untrusted user/document input in explicit XML data tags, neutralizing any
+    embedded closing tag so user text cannot break out of the data boundary.
+    """
+    raw = str(text or "")
+    safe_close = re.compile(rf"</\s*{re.escape(tag)}\s*>", flags=re.IGNORECASE)
+    neutralized = safe_close.sub(f"[/{tag}]", raw)
+    return f"<{tag}>\n{neutralized}\n</{tag}>"
+
+
 def format_html_text(text):
     if text is None:
         return ""

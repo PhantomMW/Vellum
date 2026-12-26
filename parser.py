@@ -1,6 +1,10 @@
 import io
 import pdfplumber
 from docx import Document
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 
 def _extract_docx_table_rows(tables, seen_cells):
@@ -40,7 +44,8 @@ def extract_text_from_pdf(pdf_file):
 
 def extract_text_from_docx(docx_file):
     """
-    Extract text from DOCX files, including headers, footers, paragraphs, and tables.
+    Extract text from DOCX files, including headers, footers, paragraphs, and tables
+    preserved in their exact original XML document order.
     """
     if hasattr(docx_file, "seek"):
         docx_file.seek(0)
@@ -49,7 +54,7 @@ def extract_text_from_docx(docx_file):
     text_parts = []
     seen_cells = set()
 
-    # Extract header text (often contains name, email, phone, links)
+    # Extract header text first (often contains candidate name, email, phone, links)
     seen_headers = set()
     for section in document.sections:
         for hf in (section.header, section.footer):
@@ -65,13 +70,21 @@ def extract_text_from_docx(docx_file):
                     seen_headers.add(row_txt)
                     text_parts.append(row_txt)
 
-    # Extract body paragraphs
-    for paragraph in document.paragraphs:
-        if paragraph.text and paragraph.text.strip():
-            text_parts.append(paragraph.text.strip())
-
-    # Extract body tables
-    text_parts.extend(_extract_docx_table_rows(document.tables, seen_cells))
+    # Extract body paragraphs and tables strictly in original document order
+    body = getattr(document.element, "body", None)
+    if body is not None:
+        for child in body.iterchildren():
+            if isinstance(child, CT_P):
+                txt = Paragraph(child, document).text.strip()
+                if txt:
+                    text_parts.append(txt)
+            elif isinstance(child, CT_Tbl):
+                text_parts.extend(_extract_docx_table_rows([Table(child, document)], seen_cells))
+    else:
+        for paragraph in document.paragraphs:
+            if paragraph.text and paragraph.text.strip():
+                text_parts.append(paragraph.text.strip())
+        text_parts.extend(_extract_docx_table_rows(document.tables, seen_cells))
 
     return "\n".join(text_parts).strip()
 

@@ -2,7 +2,9 @@ from datetime import datetime
 import copy
 import streamlit as st
 
-from utils import safe_int
+from utils import safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
+
+MAX_HISTORY_ENTRIES = 10
 
 
 def _get_store():
@@ -28,27 +30,26 @@ def load_history():
 
 def save_analysis(job_title, result, resume_text="", job_description=""):
     """
-    Save an audit snapshot (including resume_text & job_description so reloading never cross-contaminates).
+    Save a bounded audit snapshot in private session memory (capped to MAX_HISTORY_ENTRIES).
     """
     if not result or result.get("_error"):
         return
 
     store = _get_store()
     store.append({
-        "job": str(job_title or "Untitled Role").strip(),
+        "job": str(job_title or "Untitled Role").strip()[:120],
         "ats": safe_int(result.get("ats_score", 0)),
         "resume": safe_int(result.get("resume_score", 0)),
         "job_match": safe_int(result.get("job_match", 0)),
         "decision": str(result.get("hiring_decision") or "N/A").strip(),
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "snapshot": copy.deepcopy(result),
-        "resume_text": str(resume_text or ""),
-        "job_description": str(job_description or ""),
+        "resume_text": str(resume_text or "")[:MAX_RESUME_CHARS],
+        "job_description": str(job_description or "")[:MAX_JD_CHARS],
     })
 
-    # Keep the latest 25 records in session memory
-    if len(store) > 25:
-        del store[:-25]
+    if len(store) > MAX_HISTORY_ENTRIES:
+        del store[:-MAX_HISTORY_ENTRIES]
 
 
 def clear_history():

@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import streamlit as st
 import plotly.graph_objects as go
@@ -39,34 +40,62 @@ PLOTLY_CONFIG = {"displayModeBar": False}
 
 
 # ==========================================
-# Cached In-Memory Export Generators
+# Session-Scoped In-Memory Export Cache (Zero Cross-Session PII Retention)
 # ==========================================
 
-@st.cache_data(show_spinner=False)
+def _session_export_get_or_build(namespace, parts, builder):
+    cache = st.session_state.setdefault("_session_export_cache", {})
+    h = hashlib.sha256(namespace.encode("utf-8"))
+    for p in parts:
+        h.update(b"\x00")
+        h.update(str(p or "").encode("utf-8"))
+    key = h.hexdigest()
+    if key in cache:
+        return cache[key]
+    data = builder()
+    if len(cache) >= 12:
+        cache.clear()
+    cache[key] = data
+    return data
+
+
 def _cached_report_pdf(result_json, job_title):
-    return generate_pdf(json.loads(result_json), job_title)
+    return _session_export_get_or_build(
+        "report_pdf",
+        (result_json, job_title),
+        lambda: generate_pdf(json.loads(result_json), job_title),
+    )
 
 
-@st.cache_data(show_spinner=False)
 def _cached_cover_pdf(letter_text):
-    return generate_cover_letter_pdf(letter_text)
+    return _session_export_get_or_build(
+        "cover_pdf",
+        (letter_text,),
+        lambda: generate_cover_letter_pdf(letter_text),
+    )
 
 
-@st.cache_data(show_spinner=False)
 def _cached_rewrite_pdf(resume_text):
-    return generate_rewritten_resume_pdf(resume_text)
+    return _session_export_get_or_build(
+        "rewrite_pdf",
+        (resume_text,),
+        lambda: generate_rewritten_resume_pdf(resume_text),
+    )
 
 
-@st.cache_data(show_spinner=False)
 def _cached_interview_pdf(result_json, job_title, answers_json, evals_json):
-    answers_raw = json.loads(answers_json)
-    evals_raw = json.loads(evals_json)
-    answers = {int(k): v for k, v in answers_raw.items()}
-    evals = {int(k): v for k, v in evals_raw.items()}
-    return generate_interview_prep_pdf(json.loads(result_json), job_title, answers, evals)
+    def _build():
+        answers = {int(k): v for k, v in json.loads(answers_json).items()}
+        evals = {int(k): v for k, v in json.loads(evals_json).items()}
+        return generate_interview_prep_pdf(json.loads(result_json), job_title, answers, evals)
+
+    return _session_export_get_or_build(
+        "interview_pdf",
+        (result_json, job_title, answers_json, evals_json),
+        _build,
+    )
 
 
-@st.cache_data(show_spinner=False)
 def _cached_career_kit_zip(
     result_json,
     job_title,
@@ -77,18 +106,25 @@ def _cached_career_kit_zip(
     answers_json,
     evals_json,
 ):
-    answers = {int(k): v for k, v in json.loads(answers_json).items()}
-    evals = {int(k): v for k, v in json.loads(evals_json).items()}
-    career = json.loads(career_json) if career_json else None
-    return build_career_kit_zip(
-        result=json.loads(result_json),
-        job_title=job_title,
-        cover_letter=cover_letter,
-        rewritten_resume=rewritten_resume,
-        linkedin_summary=linkedin_summary,
-        career=career,
-        interview_answers=answers,
-        interview_evals=evals,
+    def _build():
+        answers = {int(k): v for k, v in json.loads(answers_json).items()}
+        evals = {int(k): v for k, v in json.loads(evals_json).items()}
+        career = json.loads(career_json) if career_json else None
+        return build_career_kit_zip(
+            result=json.loads(result_json),
+            job_title=job_title,
+            cover_letter=cover_letter,
+            rewritten_resume=rewritten_resume,
+            linkedin_summary=linkedin_summary,
+            career=career,
+            interview_answers=answers,
+            interview_evals=evals,
+        )
+
+    return _session_export_get_or_build(
+        "career_kit_zip",
+        (result_json, job_title, cover_letter, rewritten_resume, linkedin_summary, career_json, answers_json, evals_json),
+        _build,
     )
 
 
@@ -148,6 +184,7 @@ def clear_generated_assets():
         "skills_search_query",
         "skills_view_filter",
         "bridge_skill_select",
+        "_session_export_cache",
     ]
     for k in ephemeral_keys:
         st.session_state.pop(k, None)
@@ -165,6 +202,7 @@ def reset_analysis():
     st.session_state.job_description = ""
     st.session_state.is_demo = False
     clear_generated_assets()
+    st.session_state.pop("_session_extract_cache", None)
     st.session_state.uploader_version = st.session_state.get("uploader_version", 0) + 1
     st.session_state.active_page = "intake"
 
@@ -528,7 +566,7 @@ elif page == "deliverables":
                             f"""
                             <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
                                 {svg_icon("check_circle", 14, "#34D399")}
-                                <span>Grounding Verified — 0 unverified JD or missing-skill claims detected. Always review before sending.</span>
+                                <span>Term &amp; Metric Check Passed — 0 unverified JD terms or metrics detected. Always review all facts before sending.</span>
                             </div>
                             """
                         )
@@ -659,7 +697,7 @@ elif page == "deliverables":
                             f"""
                             <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
                                 {svg_icon("check_circle", 14, "#34D399")}
-                                <span>Grounding Verified — 0 unverified claims detected. Replace any [X%] placeholders with your real data.</span>
+                                <span>Term &amp; Metric Check Passed — 0 unverified JD terms or metrics detected. Replace any [X%] placeholders with your real data.</span>
                             </div>
                             """
                         )
@@ -777,7 +815,7 @@ elif page == "deliverables":
                             f"""
                             <div style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; margin: 4px 0 8px 0; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.28); border-radius: 8px; font-size: 12px; color: #6EE7B7;">
                                 {svg_icon("check_circle", 14, "#34D399")}
-                                <span>Grounding Verified — 0 unverified claims detected.</span>
+                                <span>Term &amp; Metric Check Passed — 0 unverified JD terms or metrics detected. Always review before posting.</span>
                             </div>
                             """
                         )

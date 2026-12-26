@@ -3,7 +3,7 @@ import json
 
 from prompts import resume_analysis_prompt
 from gemini_client import generate_ai_response
-from utils import extract_json_object, safe_int, MAX_RESUME_CHARS
+from utils import extract_json_object, safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
 
 DEFAULT_RESPONSE = {
     "ats_score": 0,
@@ -102,7 +102,7 @@ def analyze_resume(resume_text, job_title, job_description):
     prompt = resume_analysis_prompt(
         (resume_text or "")[:MAX_RESUME_CHARS],
         job_title,
-        (job_description or "")[:12000],
+        (job_description or "")[:MAX_JD_CHARS],
     )
 
     try:
