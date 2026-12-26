@@ -25,7 +25,7 @@ Requirements:
 - First person, authentic human voice (no buzzword clichés like "results-driven rockstar")
 - Output clean plain prose with short paragraphs (no markdown asterisks or hash headings)
 - Around 180-220 words optimized for mobile readability
-- Highlight core technical strengths and verified achievements
+- STRICT ZERO-FABRICATION RULE: Highlight ONLY technical strengths, tools, and achievements explicitly verified in the Resume above — never invent skills or experience from the Target Job title
 - Close with clear direction and openness to relevant opportunities
 """
     return generate_ai_response(prompt)

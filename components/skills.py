@@ -209,7 +209,7 @@ def render_skills(result, resume_text="", job_title=""):
                             f"""
                             <div class="studio-card" style="padding: 18px 22px; margin-top: 10px; border-left: 3px solid #D8B46C;">
                                 <div class="mono-label" style="font-size: 10.5px; color: #D8B46C; text-transform: uppercase; margin-bottom: 8px;">
-                                    Suggested Bullets · {escape_html(sk_name)}
+                                    Conditional Draft Templates · {escape_html(sk_name)} (Confirm Experience Before Adding)
                                 </div>
                                 <div style="font-size: 13.5px; line-height: 1.75; color: #E4E4E7;">
                                     {format_html_text(sk_text)}

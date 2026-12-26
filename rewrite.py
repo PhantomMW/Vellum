@@ -39,7 +39,8 @@ Requirements:
 - Use clean standard section headings (`## Summary`, `## Experience`, `## Projects`, `## Education`, `## Skills`)
 - Focus: {focus}
 - Transform passive responsibilities into sharp, action-verb bullet points (`- ...`) with measurable impact
-- Keep 100% of facts truthful — never invent employers, degrees, or fake dates
+- STRICT ZERO-FABRICATION RULE: Keep 100% of facts truthful — NEVER invent employers, degrees, dates, metrics, tools, frameworks, or workflows (such as CI/CD or test suites) that do NOT explicitly appear in the Resume above.
+- If a Priority Fix or Job Description keyword is NOT already proven in the Resume, DO NOT insert it as claimed past experience. Instead, strengthen verified bullets truthfully and use explicit `[ADD IF APPLICABLE: ...]` or `[X%]` placeholders only where the candidate must verify and fill in their own real data.
 - Clean, modern, scannable executive readability
 """
     return generate_ai_response(prompt)

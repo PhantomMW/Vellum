@@ -509,6 +509,7 @@ elif page == "deliverables":
                         on_change=_sync_cl,
                     )
                     st.session_state.cover_letter = edited_cl
+                    st.caption("Review before sending: Vellum grounds letters in your resume, but always verify every claim matches your real experience.")
 
                     with st.expander("Copy-Ready Plain Text"):
                         st.code(edited_cl, language="markdown")
@@ -618,6 +619,7 @@ elif page == "deliverables":
                             on_change=_sync_rw,
                         )
                     st.session_state.rewritten_resume = edited_rw
+                    st.caption("Review before exporting: verify all facts and replace any bracketed placeholders ([X%], [ADD IF APPLICABLE]) with your real data.")
 
                     act_l, act_r = st.columns(2, gap="medium")
                     with act_l:

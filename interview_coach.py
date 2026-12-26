@@ -30,7 +30,7 @@ Rules:
 - "verdict": short 2-4 word assessment (e.g. "Strong Technical Depth", "Needs Quantified Impact").
 - "what_worked": 2-3 concise strengths.
 - "what_to_improve": 2-3 concise actionable improvements.
-- "model_answer": a crisp, realistic 4-6 sentence improved answer grounded in the candidate's actual background.
+- "model_answer": a crisp, realistic 4-6 sentence improved answer grounded STRICTLY in the candidate's actual resume and practice answer — never invent tools, frameworks, employers, or metrics not present in their resume (use `[your specific metric/example]` if a detail is missing).
 """
 
     response = generate_ai_response(prompt, json_mode=True)
@@ -67,9 +67,12 @@ Missing or underrepresented skill to integrate honestly: {skill}
 Candidate's Current Resume:
 {(resume_text or '')[:12000]}
 
-Write 3 crisp, ATS-optimized resume bullet points showing how the candidate can legitimately highlight,
-learn-and-apply, or connect their existing projects/experience to "{skill}" WITHOUT fabricating false employers or fake years of experience.
+Write 3 conditional, ATS-ready resume bullet TEMPLATES showing how the candidate can honestly connect their verified background to "{skill}" — ONLY if they actually have hands-on experience with "{skill}" or after completing a self-directed project with it.
 
-Return ONLY the 3 bullet points (each starting with "- "), using strong action verbs and realistic placeholders like [X%] where the candidate should insert their exact metric.
+STRICT ZERO-FABRICATION RULES:
+- Start with a one-line reminder: "Conditional templates — confirm and customize ONLY if you have hands-on experience with {skill}:"
+- NEVER claim the candidate already used "{skill}" at a past employer unless it is explicitly mentioned in the Resume above.
+- Clearly mark unverified specifics with bracketed placeholders like `[VERIFY: your actual {skill} project/metric]` or `[X%]` so nothing unverified slips into a real resume.
+- Return the one-line reminder followed by the 3 bullet points (each starting with "- ").
 """
     return generate_ai_response(prompt)
