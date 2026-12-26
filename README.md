@@ -5,8 +5,8 @@
 <br/><br/>
 
 [![Live App](https://img.shields.io/badge/LIVE%20STUDIO-vellum--cv.streamlit.app-D8B46C?style=for-the-badge&logo=streamlit&logoColor=09090B&labelColor=18181B)](https://vellum-cv.streamlit.app/)
-[![CI Status](https://img.shields.io/github/actions/workflow/status/PhantomMW/vellum/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=D8B46C&label=CI%20TESTS&labelColor=18181B&color=34D399)](https://github.com/PhantomMW/vellum/actions)
-[![Release](https://img.shields.io/badge/RELEASE-v2.0.0-D8B46C?style=for-the-badge&logo=github&logoColor=D8B46C&labelColor=18181B)](https://github.com/PhantomMW/vellum/releases)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/PhantomMW/Vellum/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=D8B46C&label=CI%20TESTS&labelColor=18181B&color=34D399)](https://github.com/PhantomMW/Vellum/actions)
+[![Release](https://img.shields.io/badge/RELEASE-v2.0.0-D8B46C?style=for-the-badge&logo=github&logoColor=D8B46C&labelColor=18181B)](https://github.com/PhantomMW/Vellum/releases)
 [![Python](https://img.shields.io/badge/PYTHON-3.10%2B-60A5FA?style=for-the-badge&logo=python&logoColor=D8B46C&labelColor=18181B)](https://www.python.org/)
 [![Google GenAI](https://img.shields.io/badge/GOOGLE-GENAI%20SDK-D8B46C?style=for-the-badge&logo=googlegemini&logoColor=D8B46C&labelColor=18181B)](https://ai.google.dev/)
 [![Unicode RTL PDF](https://img.shields.io/badge/PDF%20ENGINE-AR%20%2F%20EN%20RTL-34D399?style=for-the-badge&labelColor=18181B)](#-unicode--arabic-rtl-editorial-pdf-engine)
@@ -172,7 +172,7 @@ flowchart LR
 ### Repository Structure
 
 ```text
-vellum/
+Vellum/
 ├── .github/workflows/
 │   ├── ci.yml                     # Automated GitHub Actions CI (runs full 16-test suite)
 │   └── publish-package.yml        # Automated GHCR Docker container publishing
@@ -257,8 +257,8 @@ Vellum ships with a comprehensive, CI-enforced test suite in [`tests/test_vellum
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/PhantomMW/vellum.git
-cd vellum
+git clone https://github.com/PhantomMW/Vellum.git
+cd Vellum
 pip install -r requirements.txt
 ```
 

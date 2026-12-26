@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-LABEL org.opencontainers.image.source="https://github.com/PhantomMW/vellum"
+LABEL org.opencontainers.image.source="https://github.com/PhantomMW/Vellum"
 LABEL org.opencontainers.image.title="Vellum — Executive Career & ATS Intelligence Studio"
 LABEL org.opencontainers.image.description="Private 8-workspace ATS calibration, live Keyword X-Ray, What-If Score Simulator, deterministic zero-fabrication guardrails, and Arabic/English RTL PDF career kits."
 LABEL org.opencontainers.image.licenses="MIT"
