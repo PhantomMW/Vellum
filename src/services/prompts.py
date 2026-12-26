@@ -1,4 +1,4 @@
-from utils import wrap_untrusted_xml
+from src.core.utils import wrap_untrusted_xml
 
 
 def resume_analysis_prompt(resume_text, job_title, job_description):

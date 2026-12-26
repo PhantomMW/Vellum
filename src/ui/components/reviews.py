@@ -1,5 +1,5 @@
 import streamlit as st
-from utils import render_html, format_html_text
+from src.core.utils import render_html, format_html_text
 
 
 def render_reviews(result):

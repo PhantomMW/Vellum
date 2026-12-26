@@ -1,9 +1,9 @@
 import copy
 import json
 
-from prompts import resume_analysis_prompt
-from gemini_client import generate_ai_response
-from utils import extract_json_object, safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
+from src.services.prompts import resume_analysis_prompt
+from src.core.gemini_client import generate_ai_response
+from src.core.utils import extract_json_object, safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
 
 DEFAULT_RESPONSE = {
     "ats_score": 0,

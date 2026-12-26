@@ -4,31 +4,31 @@ import json
 import streamlit as st
 import plotly.graph_objects as go
 
-from ui import (
+from src.ui.theme import (
     configure_page,
     render_sidebar,
     render_header,
     upload_section,
 )
 
-from components.icons import svg_icon
-from components.skills import render_skills
-from components.reviews import render_reviews
-from components.interview import render_interview
-from results import render_results
+from src.ui.components.icons import svg_icon
+from src.ui.components.skills import render_skills
+from src.ui.components.reviews import render_reviews
+from src.ui.components.interview import render_interview
+from src.ui.results import render_results
 
-from analyzer import analyze_resume
-from utils import render_html, escape_html, format_html_text, safe_int, slugify_filename
-from demo_data import DEMO_RESULT, DEMO_RESUME_TEXT, DEMO_JOB_TITLE, DEMO_JOB_DESCRIPTION
+from src.services.analyzer import analyze_resume
+from src.core.utils import render_html, escape_html, format_html_text, safe_int, slugify_filename
+from src.core.demo_data import DEMO_RESULT, DEMO_RESUME_TEXT, DEMO_JOB_TITLE, DEMO_JOB_DESCRIPTION
 
-from cover_letter import generate_cover_letter
-from rewrite import rewrite_resume
-from linkedin_summary import generate_linkedin_summary
-from resume_chat import ask_resume_ai
-from career_advisor import generate_career_advice
-from grounding import find_unverified_terms
-from history import save_analysis, load_history, clear_history
-from report import (
+from src.services.cover_letter import generate_cover_letter
+from src.services.rewrite import rewrite_resume
+from src.services.linkedin_summary import generate_linkedin_summary
+from src.services.resume_chat import ask_resume_ai
+from src.services.career_advisor import generate_career_advice
+from src.core.grounding import find_unverified_terms
+from src.core.history import save_analysis, load_history, clear_history
+from src.services.report import (
     generate_pdf,
     generate_cover_letter_pdf,
     generate_rewritten_resume_pdf,

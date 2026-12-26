@@ -48,7 +48,7 @@ Most AI resume wrappers dump a wall of generic feedback, fabricate skills from t
 | **🎯 6-Vector ATS Calibration** | Benchmarks **ATS Compatibility**, **Resume Quality**, **Job Match**, **Grammar & Clarity**, **Structure & Format**, and **Keyword Density** with low-temperature (`T=0.2`) structured JSON calibration. |
 | **🔬 Live ATS Keyword X-Ray** | Highlights **Sage Green** matched keywords, **Champagne Gold** quantified metrics, and **Coral Rose** passive weak verbs directly over your resume — plus detects **Section Provenance** (skills listed in `Skills` without proof in `Experience`/`Projects`). |
 | **⚡ What-If Simulator + Re-Audit Proof Loop** | Toggle priority improvements to simulate your projected ATS lift in real time (zero API latency), queue those exact fixes into **Resume Rewrite**, and run a **1-Click Re-Audit** displaying **Before → After Delta Badges** (`+4`, `+3`, `+6`). |
-| **🛡️ Deterministic Zero-Fabrication Guardrail** | Goes far beyond prompt instructions: [`grounding.py`](grounding.py) cross-checks every generated Cover Letter, Resume Rewrite, and LinkedIn Summary against your source resume, automatically triggers a **2-pass self-correction repair loop** if any missing JD term slips in, and renders a live **Grounding Verified** badge in the UI. |
+| **🛡️ Deterministic Zero-Fabrication Guardrail** | Goes far beyond prompt instructions: [`src/core/grounding.py`](src/core/grounding.py) cross-checks every generated Cover Letter, Resume Rewrite, and LinkedIn Summary for unverified JD skills AND fabricated metrics (value + unit + domain context), automatically triggers a **2-pass self-correction repair loop**, and renders a live verification badge in the UI. |
 | **🌍 Full Unicode & Arabic RTL PDF Engine** | Bundles open-source **DejaVuSans** TrueType fonts inside [`assets/fonts/`](assets/fonts/) with `arabic-reshaper` + `python-bidi` (`base_dir="R"`) and logical line pre-wrapping so mixed Arabic + English PDFs render crisp, connected, right-to-left, and top-to-bottom on every OS. |
 | **📦 One-Click Complete Career Kit (`.zip`)** | Packages up to **6 tailored deliverables** (Executive Audit PDF, Interview Prep Dossier PDF, Cover Letter PDF/TXT, Optimized Resume PDF/MD, LinkedIn About TXT, Career Roadmap MD) in a thread-safe in-memory ZIP archive. |
 | **🔒 Strict Session Isolation & Privacy** | Resumes are parsed strictly in memory (`BytesIO`), audit history lives in isolated `st.session_state` (never shared across users on disk), and custom BYOK Gemini API keys are isolated per key via `@functools.lru_cache`. |
@@ -92,7 +92,7 @@ Every tool inside Vellum lives in its own focused, distraction-free studio works
 
 Prompt engineering alone is probabilistic — LLMs can still accidentally borrow a tool from the Job Description (like `Git CI/CD`, `Zephyr`, `Ceedling`, or `Kubernetes`) and present it as candidate experience.
 
-Vellum prevents this **deterministically in code** via [`grounding.py`](grounding.py):
+Vellum prevents this **deterministically in code** via [`src/core/grounding.py`](src/core/grounding.py):
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -116,7 +116,7 @@ Vellum prevents this **deterministically in code** via [`grounding.py`](groundin
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-In **Resume Copilot** ([`resume_chat.py`](resume_chat.py)), every bullet rewrite recommendation is also strictly split into:
+In **Resume Copilot** ([`src/services/resume_chat.py`](src/services/resume_chat.py)), every bullet rewrite recommendation is also strictly split into:
 - **1. Verified Rewrite (Resume-Only)** — uses strictly tools and facts proven in the candidate's resume (with `[X%]` placeholders for missing numbers).
 - **2. Optional / Unverified Suggestions (Confirm Only If You Actually Used These)** — clearly marks gap skills so the candidate never gets blindsided in a technical interview.
 
@@ -124,7 +124,7 @@ In **Resume Copilot** ([`resume_chat.py`](resume_chat.py)), every bullet rewrite
 
 ## ◆ Unicode & Arabic RTL Editorial PDF Engine
 
-All exported PDFs ([`report.py`](report.py)) use Vellum's **Charcoal (`#18181B`) & Champagne Gold (`#9A7432` / `#D8B46C`)** print palette and are built cleanly in memory (`io.BytesIO`):
+All exported PDFs ([`src/services/report.py`](src/services/report.py)) use Vellum's **Charcoal (`#18181B`) & Champagne Gold (`#9A7432` / `#D8B46C`)** print palette and are built cleanly in memory (`io.BytesIO`):
 
 - **Bundled TrueType Font Family:** Ships `DejaVuSans.ttf`, `DejaVuSans-Bold.ttf`, `DejaVuSans-Oblique.ttf`, `DejaVuSans-BoldOblique.ttf`, and `DejaVuSansMono.ttf` inside [`assets/fonts/`](assets/fonts/) and registers the full ReportLab font family (`VellumSans`) — zero reliance on host OS fonts.
 - **Native Arabic & Mixed-Script RTL Shaping:** Uses `arabic-reshaper` + `python-bidi` (`base_dir="R"`) with **logical line pre-wrapping** so multi-line Arabic paragraphs mixed with English technical terms (`Python`, `PostgreSQL`, `Docker`, `99.98%`) read seamlessly **right-to-left and top-to-bottom** with automatic right alignment (`TA_RIGHT`).
@@ -174,41 +174,53 @@ flowchart LR
 ```text
 vellum/
 ├── .github/workflows/
-│   └── ci.yml                  # Automated GitHub Actions CI (runs full 12-test suite)
+│   ├── ci.yml                     # Automated GitHub Actions CI (runs full 16-test suite)
+│   └── publish-package.yml        # Automated GHCR Docker container publishing
+├── .streamlit/
+│   └── config.toml                # Obsidian & Champagne Streamlit theme configuration
 ├── assets/
-│   ├── fonts/                  # Bundled open-source DejaVuSans Unicode TTF family (5 weights)
-│   └── readme/                 # Custom animated 3D Obsidian & Champagne SVG banners
-├── components/
-│   ├── charts.py               # Plotly Bar, Radar, Composition Donut & Projected ATS Gauge
-│   ├── dashboard.py            # Strengths, Gaps & Interactive What-If ATS Score Simulator
-│   ├── decision.py             # Hiring Committee Verdict banner
-│   ├── icons.py                # Google Material Symbols Outlined icon primitives
-│   ├── interview.py            # Interactive Mock Interview & 1–10 STAR Coaching UI
-│   ├── metrics.py              # 6-Vector Scorecards with Before → After Delta Badges
-│   ├── reviews.py              # Section-by-Section Editorial Critique cards
-│   └── skills.py               # Competency Matrix, Skill Bridge & Live ATS Keyword X-Ray
+│   ├── fonts/                     # Bundled open-source DejaVuSans Unicode TTF family (5 weights)
+│   └── readme/                    # Custom animated 3D Obsidian & Champagne SVG banners
+├── src/
+│   ├── core/                      # Core infrastructure, parsing, security & grounding
+│   │   ├── config.py              # Safe secrets loader (.env / st.secrets / BYOK override)
+│   │   ├── demo_data.py           # Built-in instant Interactive Demo payload
+│   │   ├── gemini_client.py       # google-genai SDK wrapper (60s timeout + per-key LRU cache)
+│   │   ├── grounding.py           # Deterministic term & value/unit/context metric verifier
+│   │   ├── history.py             # Private session-state audit vault (bounded, zero disk leaks)
+│   │   ├── parser.py              # Cached PDF & XML document-order DOCX extractor
+│   │   └── utils.py               # Scoring tiers, X-Ray, XML prompt isolation & safe HTML
+│   ├── services/                  # AI domain services & PDF/ZIP export engine
+│   │   ├── analyzer.py            # 6-vector audit orchestrator & strict JSON normalizer
+│   │   ├── career_advisor.py      # Strategic career trajectory & certification roadmap engine
+│   │   ├── cover_letter.py        # Grounded Cover Letter generator + 2-pass auto-repair
+│   │   ├── interview_coach.py     # 1–10 STAR evaluator & conditional skill-bridge templates
+│   │   ├── linkedin_summary.py    # Grounded LinkedIn About generator + auto-repair
+│   │   ├── prompts.py             # Calibrated ATS audit prompt with XML data isolation
+│   │   ├── report.py              # Thread-safe Unicode/Arabic RTL ReportLab PDFs & Career Kit ZIP
+│   │   ├── resume_chat.py         # Audit-aware Resume Copilot with Verified vs. Unverified split
+│   │   └── rewrite.py             # Grounded ATS Resume Rewriter wired to Simulator fixes
+│   └── ui/                        # Obsidian design system, layout shell & modular components
+│       ├── theme.py               # Obsidian & Champagne CSS, animations, sidebar & intake
+│       ├── results.py             # Executive Dashboard Hero Card & Quick-Action router
+│       └── components/
+│           ├── charts.py          # Plotly Bar, Radar, Composition Donut & Projected ATS Gauge
+│           ├── dashboard.py       # Strengths, Gaps & Interactive What-If ATS Score Simulator
+│           ├── decision.py        # Hiring Committee Verdict banner
+│           ├── icons.py           # Google Material Symbols Outlined icon primitives
+│           ├── interview.py       # Interactive Mock Interview & 1–10 STAR Coaching UI
+│           ├── metrics.py         # 6-Vector Scorecards with Before → After Delta Badges
+│           ├── reviews.py         # Section-by-Section Editorial Critique cards
+│           └── skills.py          # Competency Matrix, Skill Bridge & Live ATS Keyword X-Ray
 ├── tests/
-│   └── test_vellum.py          # 12 automated unit, PDF, grounding, BOM & Streamlit AppTest checks
-├── analyzer.py                 # 6-vector audit orchestrator & strict JSON schema normalizer
-├── app.py                      # 8-workspace Studio router, cached exports & grounding badges
-├── career_advisor.py           # Strategic career trajectory & certification roadmap engine
-├── config.py                   # Safe secrets loader (.env / st.secrets / BYOK sidebar override)
-├── cover_letter.py             # Grounded Cover Letter generator + 2-pass auto-repair
-├── demo_data.py                # Built-in instant Interactive Demo payload
-├── gemini_client.py            # google-genai SDK wrapper with per-key LRU client isolation
-├── grounding.py                # Deterministic unverified-term detector & repair orchestrator
-├── history.py                  # Private session-state audit vault (zero cross-user disk leaks)
-├── interview_coach.py          # STAR evaluator & conditional skill-bridge bullet templates
-├── linkedin_summary.py         # Grounded LinkedIn About generator + auto-repair
-├── parser.py                   # Cached PDF (pdfplumber) & DOCX (headers + tables) extractor
-├── prompts.py                  # Calibrated ATS audit prompt with empty-JD fallback rules
-├── report.py                   # Thread-safe Unicode/Arabic RTL ReportLab PDFs & Career Kit ZIP
-├── results.py                  # Executive Dashboard Hero Card & Quick-Action router
-├── resume_chat.py              # Audit-aware Resume Copilot with Verified vs. Unverified split
-├── rewrite.py                  # Grounded ATS Resume Rewriter wired to Simulator fixes
-├── ui.py                       # Obsidian & Champagne design system, CSS animations & sidebar
-├── utils.py                    # Scoring tiers, regex pre-scan, ATS X-Ray & safe HTML rendering
-└── requirements.txt            # Clean UTF-8 (no BOM) dependency manifest
+│   └── test_vellum.py             # 16 automated unit, PDF, grounding, security & AppTest checks
+├── app.py                         # Clean Streamlit Studio root entrypoint
+├── Dockerfile                     # Production non-root container image (ghcr.io/phantommw/vellum)
+├── .dockerignore
+├── .gitignore
+├── LICENSE
+├── README.md
+└── requirements.txt               # Clean UTF-8 (no BOM) dependency manifest
 ```
 
 </details>

@@ -1,7 +1,7 @@
 import streamlit as st
-from utils import render_html, escape_html, format_html_text
-from components.icons import svg_icon
-from interview_coach import evaluate_interview_answer
+from src.core.utils import render_html, escape_html, format_html_text
+from src.ui.components.icons import svg_icon
+from src.services.interview_coach import evaluate_interview_answer
 
 
 def render_interview(result, job_title="", resume_text=""):

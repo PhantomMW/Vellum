@@ -1,7 +1,7 @@
 import streamlit as st
 import plotly.graph_objects as go
 
-from utils import render_html, safe_int
+from src.core.utils import render_html, safe_int
 
 
 CHART_FONT = dict(family="Inter, -apple-system, sans-serif", size=12.5, color="#A1A1AA")

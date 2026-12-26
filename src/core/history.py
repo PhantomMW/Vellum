@@ -2,7 +2,7 @@ from datetime import datetime
 import copy
 import streamlit as st
 
-from utils import safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
+from src.core.utils import safe_int, MAX_RESUME_CHARS, MAX_JD_CHARS
 
 MAX_HISTORY_ENTRIES = 10
 

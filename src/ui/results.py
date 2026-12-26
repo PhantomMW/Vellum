@@ -1,11 +1,11 @@
 import streamlit as st
-from utils import render_html, escape_html, safe_int, compute_overall_score, score_tier
-from components.icons import svg_icon
+from src.core.utils import render_html, escape_html, safe_int, compute_overall_score, score_tier
+from src.ui.components.icons import svg_icon
 
-from components.metrics import render_metrics
-from components.dashboard import render_dashboard
-from components.charts import render_charts
-from components.decision import render_decision
+from src.ui.components.metrics import render_metrics
+from src.ui.components.dashboard import render_dashboard
+from src.ui.components.charts import render_charts
+from src.ui.components.decision import render_decision
 
 
 def render_results(result, job_title, previous_result=None):

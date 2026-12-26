@@ -1,7 +1,7 @@
 import streamlit as st
-from utils import render_html, escape_html, format_html_text, build_resume_xray
-from components.icons import svg_icon
-from interview_coach import generate_skill_bridge_bullets
+from src.core.utils import render_html, escape_html, format_html_text, build_resume_xray
+from src.ui.components.icons import svg_icon
+from src.services.interview_coach import generate_skill_bridge_bullets
 
 
 def render_skill_chips(skills, empty_message, chip_type):

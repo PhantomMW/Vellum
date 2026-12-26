@@ -1,6 +1,6 @@
 import streamlit as st
-from utils import render_html, escape_html, safe_int, score_tier
-from components.icons import svg_icon
+from src.core.utils import render_html, escape_html, safe_int, score_tier
+from src.ui.components.icons import svg_icon
 
 
 def _delta_pill(current_val, prev_val):

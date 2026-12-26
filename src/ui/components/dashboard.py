@@ -1,6 +1,6 @@
 import streamlit as st
-from utils import render_html, escape_html, format_html_text, safe_int, compute_overall_score, score_tier
-from components.icons import svg_icon
+from src.core.utils import render_html, escape_html, format_html_text, safe_int, compute_overall_score, score_tier
+from src.ui.components.icons import svg_icon
 
 
 def render_dashboard(result):

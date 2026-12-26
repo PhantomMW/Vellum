@@ -1,5 +1,5 @@
-from utils import render_html, escape_html, format_html_text
-from components.icons import svg_icon
+from src.core.utils import render_html, escape_html, format_html_text
+from src.ui.components.icons import svg_icon
 
 
 def render_decision(result):

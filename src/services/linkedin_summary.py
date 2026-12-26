@@ -1,7 +1,7 @@
 import re
-from gemini_client import generate_ai_response
-from grounding import format_forbidden_block, verify_and_repair_output
-from utils import MAX_RESUME_CHARS, wrap_untrusted_xml
+from src.core.gemini_client import generate_ai_response
+from src.core.grounding import format_forbidden_block, verify_and_repair_output
+from src.core.utils import MAX_RESUME_CHARS, wrap_untrusted_xml
 
 
 def _clean_plain_prose(text):

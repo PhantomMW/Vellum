@@ -1,7 +1,7 @@
 import functools
 import time
 
-from config import get_api_key, MODEL_NAME
+from src.core.config import get_api_key, MODEL_NAME
 
 try:
     from google import genai as modern_genai

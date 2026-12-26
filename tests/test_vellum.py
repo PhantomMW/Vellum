@@ -12,10 +12,10 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from demo_data import DEMO_JOB_DESCRIPTION, DEMO_JOB_TITLE, DEMO_RESULT, DEMO_RESUME_TEXT
-from grounding import extract_forbidden_terms, find_unverified_metrics, find_unverified_terms
-from parser import extract_resume_bytes
-from report import (
+from src.core.demo_data import DEMO_JOB_DESCRIPTION, DEMO_JOB_TITLE, DEMO_RESULT, DEMO_RESUME_TEXT
+from src.core.grounding import extract_forbidden_terms, find_unverified_metrics, find_unverified_terms
+from src.core.parser import extract_resume_bytes
+from src.services.report import (
     FONT_BOLD,
     FONT_REGULAR,
     _ensure_unicode_fonts,
@@ -25,7 +25,7 @@ from report import (
     generate_pdf,
     generate_rewritten_resume_pdf,
 )
-from utils import (
+from src.core.utils import (
     build_resume_xray,
     compute_overall_score,
     extract_json_object,
@@ -71,9 +71,12 @@ class TestVellumIntegrity(unittest.TestCase):
             self.assertTrue(req.name)
 
     def test_all_python_files_compile(self):
-        py_files = glob.glob(os.path.join(PROJECT_ROOT, "*.py")) + glob.glob(
-            os.path.join(PROJECT_ROOT, "components", "*.py")
+        py_files = (
+            [os.path.join(PROJECT_ROOT, "app.py")]
+            + glob.glob(os.path.join(PROJECT_ROOT, "src", "**", "*.py"), recursive=True)
+            + glob.glob(os.path.join(PROJECT_ROOT, "tests", "*.py"))
         )
+        self.assertGreaterEqual(len(py_files), 25)
         for path in py_files:
             py_compile.compile(path, doraise=True)
 
@@ -148,7 +151,7 @@ class TestVellumIntegrity(unittest.TestCase):
     def test_unicode_and_arabic_pdf_exports(self):
         """Verify Unicode TrueType fonts register and Arabic + English PDFs export and parse cleanly."""
         _ensure_unicode_fonts()
-        import report as report_mod
+        import src.services.report as report_mod
 
         self.assertEqual(report_mod.FONT_REGULAR, "VellumSans")
         self.assertEqual(report_mod.FONT_BOLD, "VellumSans-Bold")
@@ -193,10 +196,16 @@ class TestVellumIntegrity(unittest.TestCase):
 
     def test_zero_fabrication_guardrails_present_in_prompts(self):
         """Ensure all AI generator modules enforce strict zero-fabrication grounding instructions."""
-        for filename in ("resume_chat.py", "cover_letter.py", "rewrite.py", "linkedin_summary.py", "interview_coach.py"):
-            with open(os.path.join(PROJECT_ROOT, filename), "r", encoding="utf-8") as fh:
+        for rel_path in (
+            os.path.join("src", "services", "resume_chat.py"),
+            os.path.join("src", "services", "cover_letter.py"),
+            os.path.join("src", "services", "rewrite.py"),
+            os.path.join("src", "services", "linkedin_summary.py"),
+            os.path.join("src", "services", "interview_coach.py"),
+        ):
+            with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as fh:
                 src = fh.read().lower()
-            self.assertIn("zero-fabrication", src, f"Missing zero-fabrication guardrail in {filename}")
+            self.assertIn("zero-fabrication", src, f"Missing zero-fabrication guardrail in {rel_path}")
 
     def test_grounding_detects_demo_cover_letter_hallucinations(self):
         """Reproduce the exact demo bug: catch 'Git CI/CD' and 'Zephyr' absent from DEMO_RESUME_TEXT."""
@@ -246,7 +255,7 @@ class TestVellumIntegrity(unittest.TestCase):
     def test_cover_letter_post_generation_repair_removes_unverified_claims(self):
         """Verify generate_cover_letter automatically detects and repairs hallucinated claims."""
         from unittest.mock import patch
-        import cover_letter
+        import src.services.cover_letter as cover_letter
 
         bad_first_draft = (
             "I bring extensive experience with **FreeRTOS**, Git CI/CD workflows, and Zephyr development "
@@ -371,10 +380,10 @@ class TestVellumIntegrity(unittest.TestCase):
         self.assertIn("[/untrusted_resume]", wrapped)
 
     def test_no_process_wide_cache_on_sensitive_pii_and_immutable_docker_tags(self):
-        """Verify ui.py/app.py avoid process-wide @st.cache_data on PII and GHCR workflow avoids fixed semver on main."""
-        for fname in ("ui.py", "app.py"):
-            with open(os.path.join(PROJECT_ROOT, fname), "r", encoding="utf-8") as fh:
-                self.assertNotIn("@st.cache_data", fh.read(), f"Process-wide @st.cache_data found in {fname}")
+        """Verify src/ui/theme.py and app.py avoid process-wide @st.cache_data on PII and GHCR workflow avoids fixed semver on main."""
+        for rel_path in (os.path.join("src", "ui", "theme.py"), "app.py"):
+            with open(os.path.join(PROJECT_ROOT, rel_path), "r", encoding="utf-8") as fh:
+                self.assertNotIn("@st.cache_data", fh.read(), f"Process-wide @st.cache_data found in {rel_path}")
 
         wf_path = os.path.join(PROJECT_ROOT, ".github", "workflows", "publish-package.yml")
         with open(wf_path, "r", encoding="utf-8") as fh:

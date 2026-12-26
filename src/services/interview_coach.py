@@ -1,5 +1,5 @@
-from gemini_client import generate_ai_response
-from utils import extract_json_object, safe_int, wrap_untrusted_xml
+from src.core.gemini_client import generate_ai_response
+from src.core.utils import extract_json_object, safe_int, wrap_untrusted_xml
 
 
 def evaluate_interview_answer(question, user_answer, job_title, resume_text):

@@ -1,5 +1,5 @@
-from gemini_client import generate_ai_response
-from utils import MAX_RESUME_CHARS, MAX_JD_CHARS, safe_int, wrap_untrusted_xml
+from src.core.gemini_client import generate_ai_response
+from src.core.utils import MAX_RESUME_CHARS, MAX_JD_CHARS, safe_int, wrap_untrusted_xml
 
 
 def _format_audit_context(audit_result):

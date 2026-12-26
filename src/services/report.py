@@ -20,7 +20,7 @@ from reportlab.platypus import (
     HRFlowable,
 )
 
-from utils import safe_int, compute_overall_score, slugify_filename
+from src.core.utils import safe_int, compute_overall_score, slugify_filename
 
 try:
     import arabic_reshaper
@@ -51,9 +51,9 @@ FONT_MONO = "Courier"
 
 
 def _find_font_file(filename):
-    base_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     candidates = [
-        os.path.join(base_dir, "assets", "fonts", filename),
+        os.path.join(project_root, "assets", "fonts", filename),
         os.path.join("/usr/share/fonts/truetype/dejavu", filename),
         os.path.join("/usr/share/fonts/dejavu", filename),
     ]

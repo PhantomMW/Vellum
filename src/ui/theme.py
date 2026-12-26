@@ -1,7 +1,7 @@
 import hashlib
 import streamlit as st
-from config import APP_TITLE, get_api_key, has_server_api_key
-from utils import (
+from src.core.config import APP_TITLE, get_api_key, has_server_api_key
+from src.core.utils import (
     inject_css,
     render_html,
     escape_html,
@@ -11,9 +11,9 @@ from utils import (
     score_tier,
     MAX_RESUME_CHARS,
 )
-from components.icons import svg_icon
-from parser import extract_resume_bytes
-from demo_data import ROLE_PRESETS
+from src.ui.components.icons import svg_icon
+from src.core.parser import extract_resume_bytes
+from src.core.demo_data import ROLE_PRESETS
 
 # ==========================================
 # Navigation Pages Registry
