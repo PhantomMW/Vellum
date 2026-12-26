@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" width="100%" role="img" aria-label="Vellum ATS Keyword X-Ray and What-If Score Simulator 3D Showcase">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141419"/>
+      <stop offset="100%" stop-color="#0C0C0F"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D8B46C"/>
+      <stop offset="50%" stop-color="#F6E3BA"/>
+      <stop offset="100%" stop-color="#9A7432"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+    <linearGradient id="xraySweep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D8B46C" stop-opacity="0"/>
+      <stop offset="85%" stop-color="#D8B46C" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFF2CC" stop-opacity="0.85"/>
+    </linearGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      @keyframes sweepX {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(138px); }
+      }
+      @keyframes liftBar1 {
+        0%, 100% { width: 162px; }
+        50% { width: 204px; }
+      }
+      @keyframes liftBar2 {
+        0%, 100% { width: 148px; }
+        50% { width: 196px; }
+      }
+      @keyframes liftBar3 {
+        0%, 100% { width: 170px; }
+        50% { width: 210px; }
+      }
+      @keyframes pulseOrb {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.045); }
+      }
+      .sweep { animation: sweepX 4.5s ease-in-out infinite; }
+      .b1 { animation: liftBar1 4.2s ease-in-out infinite; }
+      .b2 { animation: liftBar2 4.2s ease-in-out infinite 0.25s; }
+      .b3 { animation: liftBar3 4.2s ease-in-out infinite 0.5s; }
+      .orb { transform-origin: 486px 176px; animation: pulseOrb 3.8s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="350" rx="18" fill="#09090B" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.2"/>
+
+  <!-- LEFT 3D MODULE: ATS KEYWORD X-RAY -->
+  <g transform="translate(24, 24)" filter="url(#drop)">
+    <!-- 3D Extrusion Base -->
+    <rect x="6" y="8" width="560" height="300" rx="16" fill="#050507" stroke="#D8B46C" stroke-opacity="0.16"/>
+    <rect x="0" y="0" width="560" height="300" rx="16" fill="url(#panelBg)" stroke="#FFFFFF" stroke-opacity="0.1"/>
+
+    <text x="22" y="28" class="mono" font-size="10" fill="#D8B46C" letter-spacing="1.8">01 / LIVE RESUME DIAGNOSTICS</text>
+    <text x="22" y="50" class="sans" font-size="18" font-weight="700" fill="#F4F4F5">ATS Keyword X-Ray &amp; Provenance</text>
+
+    <!-- Toggle Pills -->
+    <g transform="translate(22, 66)">
+      <rect x="0" y="0" width="126" height="24" rx="12" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.45"/>
+      <text x="14" y="15.5" class="mono" font-size="9.5" fill="#6EE7B7">● Skills (Green)</text>
+
+      <rect x="136" y="0" width="128" height="24" rx="12" fill="#D8B46C" fill-opacity="0.14" stroke="#D8B46C" stroke-opacity="0.45"/>
+      <text x="150" y="15.5" class="mono" font-size="9.5" fill="#F6E3BA">● Metrics (Gold)</text>
+
+      <rect x="274" y="0" width="144" height="24" rx="12" fill="#F87171" fill-opacity="0.14" stroke="#F87171" stroke-opacity="0.45"/>
+      <text x="288" y="15.5" class="mono" font-size="9.5" fill="#FCA5A5">● Weak Verbs (Red)</text>
+    </g>
+
+    <!-- X-Ray Paper Viewport -->
+    <g transform="translate(22, 104)">
+      <rect x="0" y="0" width="516" height="142" rx="12" fill="#0A0A0D" stroke="#FFFFFF" stroke-opacity="0.08"/>
+
+      <text x="16" y="26" class="mono" font-size="10.5" fill="#D4D4D8">Architected</text>
+      <rect x="92" y="13" width="66" height="18" rx="4" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+      <text x="99" y="26" class="mono" font-size="10" fill="#6EE7B7">FreeRTOS</text>
+      <text x="166" y="26" class="mono" font-size="10.5" fill="#D4D4D8">firmware on</text>
+      <rect x="246" y="13" width="64" height="18" rx="4" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+      <text x="254" y="26" class="mono" font-size="10" fill="#6EE7B7">STM32H7</text>
+      <text x="318" y="26" class="mono" font-size="10.5" fill="#D4D4D8">cutting jitter by</text>
+      <rect x="434" y="13" width="44" height="18" rx="4" fill="#D8B46C" fill-opacity="0.22" stroke="#D8B46C" stroke-opacity="0.55"/>
+      <text x="443" y="26" class="mono" font-size="10" fill="#F6E3BA">42%</text>
+
+      <text x="16" y="56" class="mono" font-size="10.5" fill="#D4D4D8">Engineered</text>
+      <rect x="90" y="43" width="56" height="18" rx="4" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+      <text x="98" y="56" class="mono" font-size="10" fill="#6EE7B7">CAN-FD</text>
+      <text x="154" y="56" class="mono" font-size="10.5" fill="#D4D4D8">telemetry achieving</text>
+      <rect x="290" y="43" width="62" height="18" rx="4" fill="#D8B46C" fill-opacity="0.22" stroke="#D8B46C" stroke-opacity="0.55"/>
+      <text x="298" y="56" class="mono" font-size="10" fill="#F6E3BA">99.98%</text>
+      <text x="360" y="56" class="mono" font-size="10.5" fill="#D4D4D8">uptime at</text>
+      <rect x="424" y="43" width="58" height="18" rx="4" fill="#D8B46C" fill-opacity="0.22" stroke="#D8B46C" stroke-opacity="0.55"/>
+      <text x="431" y="56" class="mono" font-size="10" fill="#F6E3BA">&lt;200us</text>
+
+      <rect x="16" y="74" width="112" height="18" rx="4" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.55" stroke-dasharray="3 2"/>
+      <text x="22" y="87" class="mono" font-size="10" fill="#FCA5A5">Responsible for</text>
+      <text x="136" y="87" class="mono" font-size="10.5" fill="#A1A1AA">helping maintain</text>
+      <rect x="252" y="74" width="52" height="18" rx="4" fill="#34D399" fill-opacity="0.18" stroke="#34D399" stroke-opacity="0.5"/>
+      <text x="259" y="87" class="mono" font-size="10" fill="#6EE7B7">Python</text>
+      <text x="312" y="87" class="mono" font-size="10.5" fill="#A1A1AA">HIL test bench saving</text>
+      <rect x="454" y="74" width="48" height="18" rx="4" fill="#D8B46C" fill-opacity="0.22" stroke="#D8B46C" stroke-opacity="0.55"/>
+      <text x="460" y="87" class="mono" font-size="10" fill="#F6E3BA">$42K</text>
+
+      <!-- Animated Sweeping Scan Beam -->
+      <rect x="2" y="4" width="512" height="24" fill="url(#xraySweep)" class="sweep"/>
+    </g>
+
+    <!-- Provenance Callout -->
+    <g transform="translate(22, 256)">
+      <rect x="0" y="0" width="516" height="30" rx="8" fill="#D8B46C" fill-opacity="0.09" stroke="#D8B46C" stroke-opacity="0.32"/>
+      <text x="14" y="19" class="mono" font-size="10" fill="#E5C585">! PROVENANCE SIGNAL: Skills listed without bullet proof → GraphQL, Rust</text>
+    </g>
+  </g>
+
+  <!-- RIGHT 3D MODULE: WHAT-IF SIMULATOR + RE-AUDIT LOOP -->
+  <g transform="translate(612, 24)" filter="url(#drop)">
+    <rect x="6" y="8" width="560" height="300" rx="16" fill="#050507" stroke="#34D399" stroke-opacity="0.18"/>
+    <rect x="0" y="0" width="560" height="300" rx="16" fill="url(#panelBg)" stroke="#FFFFFF" stroke-opacity="0.1"/>
+
+    <text x="22" y="28" class="mono" font-size="10" fill="#34D399" letter-spacing="1.8">02 / ZERO-LATENCY PROOF LOOP</text>
+    <text x="22" y="50" class="sans" font-size="18" font-weight="700" fill="#F4F4F5">What-If Simulator &amp; Re-Audit Deltas</text>
+
+    <!-- Simulated Checklist -->
+    <g transform="translate(22, 72)">
+      <rect x="0" y="0" width="336" height="38" rx="9" fill="#18181F" stroke="#D8B46C" stroke-opacity="0.4"/>
+      <rect x="12" y="10" width="18" height="18" rx="5" fill="#D8B46C"/>
+      <path d="M16 19 L19.5 22.5 L26 15" fill="none" stroke="#09090B" stroke-width="2" stroke-linecap="round"/>
+      <text x="40" y="23" class="sans" font-size="12" fill="#F4F4F5">Replace passive verbs with impact metrics</text>
+
+      <rect x="0" y="46" width="336" height="38" rx="9" fill="#18181F" stroke="#D8B46C" stroke-opacity="0.4"/>
+      <rect x="12" y="56" width="18" height="18" rx="5" fill="#D8B46C"/>
+      <path d="M16 65 L19.5 68.5 L26 61" fill="none" stroke="#09090B" stroke-width="2" stroke-linecap="round"/>
+      <text x="40" y="69" class="sans" font-size="12" fill="#F4F4F5">Add verified production scale &amp; latency KPIs</text>
+
+      <rect x="0" y="92" width="336" height="38" rx="9" fill="#18181F" stroke="#27272A"/>
+      <rect x="12" y="102" width="18" height="18" rx="5" fill="#D8B46C"/>
+      <path d="M16 111 L19.5 114.5 L26 107" fill="none" stroke="#09090B" stroke-width="2" stroke-linecap="round"/>
+      <text x="40" y="115" class="sans" font-size="12" fill="#F4F4F5">Queue selected fixes → 1-Click Re-Audit</text>
+    </g>
+
+    <!-- Animated Projected Score Orb -->
+    <g class="orb">
+      <rect x="380" y="72" width="158" height="132" rx="14" fill="#121218" stroke="#34D399" stroke-opacity="0.48"/>
+      <text x="459" y="94" text-anchor="middle" class="mono" font-size="9.5" fill="#A1A1AA">PROJECTED ATS</text>
+      <circle cx="459" cy="140" r="32" fill="none" stroke="#27272A" stroke-width="6"/>
+      <circle cx="459" cy="140" r="32" fill="none" stroke="url(#emeraldGrad)" stroke-width="6" stroke-dasharray="192 210" stroke-linecap="round" transform="rotate(-90 459 140)"/>
+      <text x="459" y="145" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#F4F4F5">96%</text>
+      <rect x="415" y="180" width="88" height="16" rx="5" fill="#34D399" fill-opacity="0.16"/>
+      <text x="459" y="191.5" text-anchor="middle" class="mono" font-size="9.5" fill="#6EE7B7" font-weight="600">87% → 96%</text>
+    </g>
+
+    <!-- Animated Before -> After Vector Lift Bars -->
+    <g transform="translate(22, 218)">
+      <text x="0" y="12" class="mono" font-size="9.5" fill="#A1A1AA">ATS COMPATIBILITY</text>
+      <rect x="148" y="3" width="230" height="10" rx="5" fill="#1F1F26"/>
+      <rect x="148" y="3" width="190" height="10" rx="5" fill="url(#emeraldGrad)" class="b1"/>
+      <text x="392" y="12" class="mono" font-size="10" fill="#6EE7B7" font-weight="600">+4 pts</text>
+
+      <text x="0" y="38" class="mono" font-size="9.5" fill="#A1A1AA">RESUME QUALITY</text>
+      <rect x="148" y="29" width="230" height="10" rx="5" fill="#1F1F26"/>
+      <rect x="148" y="29" width="180" height="10" rx="5" fill="url(#goldGrad)" class="b2"/>
+      <text x="392" y="38" class="mono" font-size="10" fill="#E5C585" font-weight="600">+4 pts</text>
+
+      <text x="0" y="64" class="mono" font-size="9.5" fill="#A1A1AA">KEYWORD DENSITY</text>
+      <rect x="148" y="55" width="230" height="10" rx="5" fill="#1F1F26"/>
+      <rect x="148" y="55" width="200" height="10" rx="5" fill="#60A5FA" class="b3"/>
+      <text x="392" y="64" class="mono" font-size="10" fill="#93C5FD" font-weight="600">+6 pts</text>
+    </g>
+  </g>
+</svg>
